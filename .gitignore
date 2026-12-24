@@ -1,6 +1,13 @@
 *.asv
+*.autosave
 *.bsp
 *.tls
 *.tpc
+*.mexw64
+*.slxc
+*.slx.r*
 kernels/
+build/
+slprj/
+codegen/
 __pycache__/

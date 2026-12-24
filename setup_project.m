@@ -1,0 +1,27 @@
+function root = setup_project()
+root = fileparts(mfilename('fullpath'));
+folders = {'src','src/ephemeris','src/lambert','src/flyby','src/design','src/dynamics','src/optimal','simulink','tests'};
+for k = 1:numel(folders)
+    p = fullfile(root, folders{k});
+    if isfolder(p)
+        addpath(p);
+    end
+end
+addpath(root);
+if ~isfolder(fullfile(root, 'build'))
+    mkdir(fullfile(root, 'build'));
+end
+addpath(fullfile(root, 'build'));
+if exist('cspice_furnsh', 'file') == 0
+    candidates = {getenv('MICE_ROOT'), fullfile(getenv('USERPROFILE'), 'tools', 'mice')};
+    for k = 1:numel(candidates)
+        if ~isempty(candidates{k}) && isfolder(fullfile(candidates{k}, 'src', 'mice'))
+            addpath(fullfile(candidates{k}, 'src', 'mice'), fullfile(candidates{k}, 'lib'));
+            break
+        end
+    end
+end
+if exist('cspice_furnsh', 'file') == 0
+    error('setup:mice', 'MICE not found. Set MICE_ROOT to the MICE folder.');
+end
+end
