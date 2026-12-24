@@ -4,7 +4,7 @@ h = p.first_step;
 nl = 4;
 cells = cell(1, nl);
 for k = 1:nl
-    [i, j, q] = ndgrid(0:p.span_days(k) / h - 1, 0:p.span_days(k + 1) / h - 1, 1:size(p.legs{k}, 1));
+    [i, j, q] = ndgrid(0:p.span_days(k) / (h * p.scale(k)) - 1, 0:p.span_days(k + 1) / (h * p.scale(k + 1)) - 1, 1:size(p.legs{k}, 1));
     cells{k} = [i(:) j(:) q(:)];
 end
 history = zeros(0, 7);
@@ -13,8 +13,7 @@ while true
     cost = cell(1, nl);
     data = cell(1, nl);
     for k = 1:nl
-        [data{k}, keep] = bound_leg(p, k, cells{k}, h * day);
-        cells{k} = cells{k}(keep, :);
+        [data{k}, cells{k}] = bound_leg(p, k, cells{k}, h * day);
         cost{k} = zeros(size(cells{k}, 1), 1);
     end
     cost{1} = p.leverage * data{1}.vo(:, 1);
@@ -32,6 +31,7 @@ while true
         B{k} = sweep(p, k + 1, cells{k}, data{k}, cells{k + 1}, data{k + 1}, B{k + 1}, false) + cost{k};
     end
     lower = min(F{nl}) - 1e-12;
+    full = cells;
     active = zeros(1, nl);
     for k = 1:nl
         total = F{k} + B{k} - cost{k};
@@ -39,13 +39,21 @@ while true
         active(k) = size(cells{k}, 1);
     end
     history(end + 1, :) = [h lower toc(clock) active];
+    if isfield(p, 'report') && p.report
+        for k = 1:nl
+            total = F{k} + B{k} - cost{k};
+            [~, q] = min(total);
+            e = full{k}(q, :);
+            fprintf('  leg %d revs %d branch %d state %d start %s end %s out [%.3f %.3f] in [%.3f %.3f]\n', k, p.legs{k}(e(3), 1), p.legs{k}(e(3), 2), data{k}.state(q), cspice_et2utc(p.start(k) + e(1) * h * p.scale(k) * day, 'C', 0), cspice_et2utc(p.start(k + 1) + e(2) * h * p.scale(k + 1) * day, 'C', 0), data{k}.vo(q, :), data{k}.vi(q, :));
+        end
+    end
     fprintf('cell %.5f d  lower bound %.6f km/s  gap %.3f m/s  cells %s  %.0f s\n', h, lower, 1e3 * (upper - lower), mat2str(active), toc(clock));
     if h <= finest || any(active == 0) || sum(active) > 6e6
         break
     end
     h = h / 2;
     for k = 1:nl
-        c = cells{k};
+        c = unique(cells{k}, 'rows');
         cells{k} = [2 * c(:, 1:2) c(:, 3); 2 * c(:, 1:2) + [1 0] c(:, 3); 2 * c(:, 1:2) + [0 1] c(:, 3); 2 * c(:, 1:2) + [1 1] c(:, 3)];
     end
 end
@@ -56,44 +64,71 @@ result.cells = cells;
 result.step = h;
 end
 
-function [d, keep] = bound_leg(p, k, c, h)
+function [d, c] = bound_leg(p, k, c, h)
 n = size(c, 1);
 block = 20000;
 m = ceil(n / block);
 parts = cell(1, m);
 legs = p.legs{k};
+kept = cell(1, m);
 parfor (q = 1:m, p.workers)
     e = c((q - 1) * block + 1:min(n, q * block), :);
-    R = zeros(size(e, 1), 17);
+    R = cell(1, size(legs, 1));
+    C = R;
     for b = 1:size(legs, 1)
-        s = find(e(:, 3) == b);
+        s = e(e(:, 3) == b, :);
         if isempty(s)
             continue
         end
-        t1 = interval(p.start(k) + e(s, 1) * h, p.start(k) + (e(s, 1) + 1) * h);
-        t2 = interval(p.start(k + 1) + e(s, 2) * h, p.start(k + 1) + (e(s, 2) + 1) * h);
-        r = enclose_leg(p.bodies(k), p.bodies(k + 1), t1, t2, legs(b, 1), legs(b, 2));
-        w = zeros(numel(s), 17);
-        w(:, 1) = r.state;
-        for g = 1:4
-            w(:, 2 * g:2 * g + 1) = [r.out{g}.lo r.out{g}.hi];
-            w(:, 8 + (2 * g:2 * g + 1)) = [r.in{g}.lo r.in{g}.hi];
+        [w, state] = rows_of(p, k, s, h, legs(b, :), [1 1]);
+        fold = state == 2 | (state == 1 & w(:, 9) - w(:, 8) > p.slice_width);
+        whole = w(fold, :);
+        R{b} = w(~fold, :);
+        C{b} = s(~fold, :);
+        if any(fold)
+            pieces = 12;
+            f = s(fold, :);
+            for g = 1:pieces
+                w = rows_of(p, k, f, h, legs(b, :), [g pieces]);
+                w(:, 2:2:16) = max(w(:, 2:2:16), whole(:, 2:2:16));
+                w(:, 3:2:17) = min(w(:, 3:2:17), whole(:, 3:2:17));
+                R{b} = [R{b}; w];
+                C{b} = [C{b}; f];
+            end
         end
-        loose = r.state == 3 | any(isnan(w), 2);
-        w(loose, [2 4 6 10 12 14]) = -Inf;
-        w(loose, [3 5 7 9 11 13 15 17]) = Inf;
-        w(loose, [8 16]) = 0;
-        R(s, :) = w;
     end
-    parts{q} = R;
+    parts{q} = vertcat(R{:});
+    kept{q} = vertcat(C{:});
 end
 R = vertcat(parts{:});
+c = vertcat(kept{:});
 keep = R(:, 1) > 0;
 R = R(keep, :);
+c = c(keep, :);
 d.co = R(:, 2:7);
 d.vo = R(:, 8:9);
 d.ci = R(:, 10:15);
 d.vi = R(:, 16:17);
+d.state = R(:, 1);
+end
+
+function [w, state] = rows_of(p, k, s, h, leg, slice)
+a = h * p.scale(k);
+b = h * p.scale(k + 1);
+t1 = interval(p.start(k) + s(:, 1) * a, p.start(k) + (s(:, 1) + 1) * a);
+t2 = interval(p.start(k + 1) + s(:, 2) * b, p.start(k + 1) + (s(:, 2) + 1) * b);
+r = enclose_leg(p.bodies(k), p.bodies(k + 1), t1, t2, leg(1), leg(2), slice);
+state = r.state;
+w = zeros(size(s, 1), 17);
+w(:, 1) = state;
+for g = 1:4
+    w(:, 2 * g:2 * g + 1) = [r.out{g}.lo r.out{g}.hi];
+    w(:, 8 + (2 * g:2 * g + 1)) = [r.in{g}.lo r.in{g}.hi];
+end
+loose = state == 3 | any(isnan(w), 2);
+w(loose, [2 4 6 10 12 14]) = -Inf;
+w(loose, [3 5 7 9 11 13 15 17]) = Inf;
+w(loose, [8 16]) = 0;
 end
 
 function best = sweep(p, k, left, L, right, D, value, forward)

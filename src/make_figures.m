@@ -51,7 +51,7 @@ limits = [1.75 5.7];
 for k = 1:2
     a = axes(f, 'Position', [0.07 + 0.49 * (k - 1) 0.13 0.42 0.80]);
     dress(a, c);
-    bodies = {3, 'Venus', 225; 4, 'Earth', 366; 7, 'Jupiter', 4340};
+    bodies = {3, 'Venus orbit', 225, 265; 4, 'Earth orbit', 366, 118; 7, 'Jupiter orbit', 4340, 60};
     for b = 1:3
         t = ref.t(1) + linspace(0, bodies{b, 3}, 400) * 86400;
         q = zeros(3, 400);
@@ -60,8 +60,8 @@ for k = 1:2
         end
         plot(a, q(1, :) / AU, q(2, :) / AU, '-', 'Color', c.axis, 'LineWidth', 0.8);
         if (k == 1 && b < 3) || (k == 2 && b == 3)
-            [~, i] = max(q(1, :) + 0.6 * q(2, :));
-            text(a, q(1, i) / AU, q(2, i) / AU, ['  ' bodies{b, 2}], 'Color', c.soft, 'FontSize', 8);
+            [~, i] = max(q(1, :) * cosd(bodies{b, 4}) + q(2, :) * sind(bodies{b, 4}));
+            text(a, 0.86 * q(1, i) / AU, 0.86 * q(2, i) / AU, bodies{b, 2}, 'Color', c.soft, 'FontSize', 7, 'HorizontalAlignment', 'center');
         end
     end
     plot(a, ref.Y(1, :) / AU, ref.Y(2, :) / AU, '-', 'Color', c.blue, 'LineWidth', 1.3);
@@ -110,7 +110,7 @@ for k = 1:2
 end
 xlabel(a, 'launch date of the local optimum');
 ylabel(a, 'cruise plus capture burn (m/s)');
-legend(a, h, marks(:, 3), 'Location', 'northwest', 'Box', 'off', 'TextColor', c.ink, 'FontSize', 8);
+legend(a, h, marks(:, 3), 'Location', 'southeast', 'Box', 'off', 'TextColor', c.ink, 'FontSize', 8);
 finish(f, out, 'search');
 end
 
@@ -123,7 +123,8 @@ stop = cspice_str2et('2024-08-19T00:00:00');
 start = B.sol.events(1).t + 3 * 86400;
 sets = {A, c.orange, 'one manoeuvre'; B, c.blue, 'two manoeuvres'};
 for k = 1:2
-    h = sets{k, 1}.h;
+    q = sets{k, 1};
+    h = primer_history(q.sol, q.q, q.info, 0.04);
     s = h.t > start & h.t < stop;
     g(k) = plot(a, datetime(2000, 1, 1, 12, 0, 0) + seconds(h.t(s)), h.magnitude(s), '-', 'Color', sets{k, 2}, 'LineWidth', 1.5);
 end
@@ -169,9 +170,9 @@ for k = 1:2
     b(2).FaceColor = c.orange;
     for s = 1:2
         values = b(s).YData;
-        text(a, b(s).XEndPoints, values, compose('%.1f', values), 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', 8, 'Color', c.ink);
+        text(a, b(s).XEndPoints, values, compose('%.1f', values), 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', 7, 'Color', c.ink);
     end
-    set(a, 'XTick', 1:4, 'XTickLabel', {'Moon-Earth', 'Venus', 'Earth 2026', 'Earth 2029'});
+    set(a, 'XTick', 1:4, 'XTickLabel', {'Moon-Earth', 'Venus', 'Earth 26', 'Earth 29'}, 'XTickLabelRotation', 0, 'FontSize', 8);
     ylim(a, [0 40]);
     title(a, titles{k}, 'FontWeight', 'normal', 'Color', c.ink, 'FontSize', 9);
     if k == 1
@@ -195,7 +196,7 @@ g(1) = plot(a, x, 3 * R(fresh, 22), '-', 'Color', c.orange, 'LineWidth', 1.2);
 g(2) = plot(a, x, d, '-', 'Color', c.blue, 'LineWidth', 1.0);
 set(a, 'YScale', 'log', 'YMinorGrid', 'off', 'YMinorTick', 'off');
 ylabel(a, 'position (km)');
-legend(a, g, {'three sigma of the filter', 'true error of the estimate'}, 'Location', 'southeast', 'Box', 'off', 'TextColor', c.ink, 'FontSize', 8);
+legend(a, g, {'three sigma of the filter', 'true error of the estimate'}, 'Location', 'southwest', 'Box', 'off', 'TextColor', c.ink, 'FontSize', 8);
 finish(f, out, 'filter');
 end
 

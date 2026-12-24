@@ -64,4 +64,16 @@ if isfile(fullfile(root, 'build', 'certified.mat'))
     put('certTotal', '%.1f', 1e3 * (C.c.upper - base));
 end
 fclose(f);
+file = fullfile(root, 'results', 'solver_convergence.csv');
+f = fopen(fullfile(root, 'docs', 'convergence.tex'), 'w');
+if isfile(file)
+    T = readtable(file);
+    fprintf(f, '\\textbf{Solver choice.} The errors-off flight was repeated with two solvers and three tolerances. The table gives the difference from the MATLAB propagator between manoeuvres.\n\n');
+    fprintf(f, '\\begin{center}\\begin{tabular}{lrrrr}\\toprule solver & tolerance & largest (km) & median (km) & run time (s)\\\\ \\midrule\n');
+    for k = 1:height(T)
+        fprintf(f, '%s & $10^{%d}$ & %.4g & %.4g & %.0f\\\\\n', T.solver{k}, round(log10(T.relative_tolerance(k))), T.largest_arc_difference_km(k), T.median_arc_difference_km(k), T.run_seconds(k));
+    end
+    fprintf(f, '\\bottomrule\\end{tabular}\\end{center}\n');
+end
+fclose(f);
 end

@@ -47,6 +47,37 @@ for k = 1:4
 end
 end
 
+function test_slices_cover_every_solution(t)
+rng(12);
+day = 86400;
+mu = 132712440041.27942;
+n = 300;
+h = 0.02 * day;
+a = cspice_str2et('2024-08-01T00:00:00') + 50 * day * (rand(n, 1) - 0.5);
+b = cspice_str2et('2025-09-01T00:00:00') + 60 * day * (rand(n, 1) - 0.5);
+for branch = 1:2
+    pieces = cell(1, 12);
+    for g = 1:12
+        pieces{g} = enclose_leg(4, 3, interval(a, a + h), interval(b, b + h), 1, branch, [g 12]);
+    end
+    for i = 1:n
+        x = a(i) + rand * h;
+        y = b(i) + rand * h;
+        [p1, w1] = body_from_sun(x, 4);
+        [p2, w2] = body_from_sun(y, 3);
+        [v1, v2, ok] = lambert_solve_mex(p1, p2, y - x, mu, 1, branch);
+        if ok
+            found = false;
+            for g = 1:12
+                r = pieces{g};
+                found = found || (r.state(i) > 0 && norm(v1 - w1) >= r.out{4}.lo(i) && norm(v1 - w1) <= r.out{4}.hi(i) && norm(v2 - w2) >= r.in{4}.lo(i) && norm(v2 - w2) <= r.in{4}.hi(i));
+            end
+            verifyTrue(t, found);
+        end
+    end
+end
+end
+
 function [p, v] = body_from_sun(t, b)
 [rs, vs] = ephemeris_mex(t, 1);
 [rb, vb] = ephemeris_mex(t, b);

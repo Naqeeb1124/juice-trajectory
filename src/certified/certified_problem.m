@@ -9,6 +9,8 @@ p.periapsis = [0 6051.8 6378.1366 6378.1366 0] + 300;
 p.mu = [0 324858.592 398600.435507 398600.435507 126712764.1];
 p.jupiter_periapsis = 14 * 71492;
 p.first_step = 2;
+p.scale = [1 1 1 1 16];
 p.leverage = 0.5;
+p.slice_width = 0.04;
 p.day = day;
 end

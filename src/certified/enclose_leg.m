@@ -1,13 +1,16 @@
-function r = enclose_leg(body1, body2, t1, t2, N, b)
+function r = enclose_leg(body1, body2, t1, t2, N, b, slice)
+if nargin < 7
+    slice = [1 1];
+end
 n = numel(t1.lo);
 c1 = 0.5 * (t1.lo + t1.hi);
 c2 = 0.5 * (t2.lo + t2.hi);
-[box, state] = evaluate(body1, body2, t1, t2, N, b);
-[mid, state_mid] = evaluate(body1, body2, interval(c1), interval(c2), N, b);
+[box, state] = evaluate(body1, body2, t1, t2, N, b, slice);
+[mid, state_mid] = evaluate(body1, body2, interval(c1), interval(c2), N, b, [1 1]);
 e1 = t1 - interval(c1);
 e2 = t2 - interval(c2);
 r.state = state;
-centred = state == 1 & state_mid == 1;
+centred = state == 1 & state_mid == 1 & slice(2) == 1;
 names = {'out', 'in'};
 for s = 1:2
     q = names{s};
@@ -26,7 +29,7 @@ r.rate_out = {box.out{4}.a, box.out{4}.b};
 r.rate_in = {box.in{4}.a, box.in{4}.b};
 end
 
-function [r, state] = evaluate(body1, body2, t1, t2, N, b)
+function [r, state] = evaluate(body1, body2, t1, t2, N, b, slice)
 mu = 132712440041.27942;
 [R1, V1] = planet_jets(body1, t1, 1);
 [R2, V2] = planet_jets(body2, t2, 2);
@@ -58,6 +61,13 @@ lv.hi(crossing) = wide.hi(crossing);
 lv = meet(lv, interval(-m.hi, m.hi));
 T = sqrt(interval(2 * mu * (1 - 1e-15), 2 * mu * (1 + 1e-15)) / (s * s * s)) * tof;
 [X, state] = bracket_x(lv, T.v, N, b);
+fold = state == 1 | state == 2;
+if slice(2) > 1
+    w = (X.hi - X.lo) / slice(2);
+    a = X.lo + (slice(1) - 1) * w - 1e-15;
+    X.hi(fold) = min(X.hi(fold), a(fold) + w(fold) + 3e-15);
+    X.lo(fold) = max(X.lo(fold), a(fold));
+end
 u = 1 - square(X);
 y = sqrt(1 - square(lv) .* u);
 Tx = (3 * T.v .* X - 2 + 2 * lv .* square(lv) .* X ./ y) ./ u;
@@ -75,15 +85,18 @@ vt = gamma * sigma * (Y + L * x);
 vt1 = vt / n1;
 vt2 = vt / n2;
 nh = {h{1} * signum / size_h, h{2} * signum / size_h, h{3} * signum / size_h};
-r.out = excess(vr1, vt1, R1, n1, nh, V1, crossing | state > 1);
-r.in = excess(vr2, vt2, R2, n2, nh, V2, crossing | state > 1);
-state(state == 1 & crossing) = 2;
+steep = max(abs(h{3}.v.lo), abs(h{3}.v.hi));
+flat = square(h{1}.v) + square(h{2}.v);
+lift = steep ./ sqrt(flat.lo * (1 - 1e-14) + steep.^2) * (1 + 1e-14);
+r.out = excess(vr1, vt1, R1, n1, nh, V1, crossing | state > 2, lift);
+r.in = excess(vr2, vt2, R2, n2, nh, V2, crossing | state > 2, lift);
+state(state == 1 & crossing) = 4;
 if any(~isfinite(zero.lo))
     error('enclose:input', 'Invalid dates.');
 end
 end
 
-function w = excess(vr, vt, R, n, h, V, free)
+function w = excess(vr, vt, R, n, h, V, free, lift)
 u = {R{1} / n, R{2} / n, R{3} / n};
 t = {h{2} * u{3} - h{3} * u{2}, h{3} * u{1} - h{1} * u{3}, h{1} * u{2} - h{2} * u{1}};
 w = cell(1, 4);
@@ -98,7 +111,12 @@ radial = square(vr.v - along);
 gap = vt.v - across;
 least = square(gap);
 most = square(vt.v + across);
-low = sqrt(radial + least);
+W = {u{2}.v .* V{3}.v - u{3}.v .* V{2}.v, u{3}.v .* V{1}.v - u{1}.v .* V{3}.v, u{1}.v .* V{2}.v - u{2}.v .* V{1}.v};
+side = sqrt(square(W{1}) + square(W{2}));
+q = (lift .* max(W{3}.hi, 0) + side.hi) * (1 + 1e-14);
+tight = square(vt.v) + square(across) - 2 * interval(0, 1) .* interval(vt.v.hi) .* interval(q);
+floor_value = interval(max(least.lo, tight.lo), least.hi);
+low = sqrt(radial + floor_value);
 high = sqrt(radial + most);
 w{4}.v.lo(free) = low.lo(free);
 w{4}.v.hi(free) = high.hi(free);
