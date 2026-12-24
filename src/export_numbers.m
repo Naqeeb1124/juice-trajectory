@@ -68,7 +68,7 @@ file = fullfile(root, 'results', 'solver_convergence.csv');
 f = fopen(fullfile(root, 'docs', 'convergence.tex'), 'w');
 if isfile(file)
     T = readtable(file);
-    fprintf(f, '\\textbf{Solver choice.} The errors-off flight was repeated with two solvers and three tolerances. The table gives the difference from the MATLAB propagator between manoeuvres. From a tolerance of $10^{-10}$ both solvers reach the same 6 m, so I use \\\\texttt{ode113} with $10^{-12}$.\n\n');
+    fprintf(f, '\\textbf{Solver choice.} The errors-off flight was repeated with two solvers and three tolerances. The table gives the difference from the MATLAB propagator between manoeuvres. From a tolerance of $10^{-10}$ both solvers reach the same 6 m, so I use \\texttt{ode113} with $10^{-12}$.\n\n');
     fprintf(f, '\\begin{center}\\begin{tabular}{lrrrr}\\toprule solver & tolerance & largest (km) & median (km) & run time (s)\\\\ \\midrule\n');
     for k = 1:height(T)
         fprintf(f, '%s & $10^{%d}$ & %.4g & %.4g & %.0f\\\\\n', T.solver{k}, round(log10(T.relative_tolerance(k))), T.largest_arc_difference_km(k), T.median_arc_difference_km(k), T.run_seconds(k));
