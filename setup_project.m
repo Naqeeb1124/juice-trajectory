@@ -1,6 +1,6 @@
 function root = setup_project()
 root = fileparts(mfilename('fullpath'));
-folders = {'src','src/ephemeris','src/lambert','src/flyby','src/design','src/dynamics','src/optimal','simulink','tests'};
+folders = {'src','src/ephemeris','src/lambert','src/flyby','src/design','src/dynamics', 'src/shooting','src/optimal','simulink','tests'};
 for k = 1:numel(folders)
     p = fullfile(root, folders{k});
     if isfolder(p)
@@ -12,6 +12,10 @@ if ~isfolder(fullfile(root, 'build'))
     mkdir(fullfile(root, 'build'));
 end
 addpath(fullfile(root, 'build'));
+tools = fullfile(getenv('USERPROFILE'), 'tools', 'casadi-3.8.2');
+if isfolder(tools)
+    addpath(tools);
+end
 if exist('cspice_furnsh', 'file') == 0
     candidates = {getenv('MICE_ROOT'), fullfile(getenv('USERPROFILE'), 'tools', 'mice')};
     for k = 1:numel(candidates)

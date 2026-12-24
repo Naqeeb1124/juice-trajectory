@@ -1,0 +1,21 @@
+function s = default_shooting_settings(ev)
+n = numel(ev);
+s.options = force_model();
+s.launch_altitude = 250;
+s.declination = [-8 2];
+s.launch_vinf_max = 2.5;
+s.min_altitude = 300 * ones(1, n);
+s.max_altitude = 1e7 * ones(1, n);
+s.jupiter_periapsis = 14;
+s.perihelion_min = 0.64;
+s.joi_weight = 1;
+s.smoothing = 1e-5;
+s.epoch_trust = 0.25 * ones(1, n);
+s.epoch_trust(n) = 5;
+s.fix_launch = false;
+s.max_iter = 100;
+s.mu_init = 1e-4;
+s.tol = 1e-8;
+s.print_level = 5;
+s.display = 'off';
+end
