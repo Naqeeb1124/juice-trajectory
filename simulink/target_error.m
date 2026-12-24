@@ -1,4 +1,4 @@
-function [m, M] = target_error(t, y, body, time, planned, flight, options)
+function [m, M, above_surface] = target_error(t, y, body, time, planned, flight, options)
 Y = [y; reshape([eye(6) zeros(6, 1)], 42, 1)];
 ts = t;
 if planned
@@ -20,12 +20,29 @@ end
 [rs, vs] = ephemeris(ts, 1);
 Y(1:3) = Y(1:3) + rs - rb;
 Y(4:6) = Y(4:6) + vs - vb;
+entry = Y;
+reached = time;
 if time > ts
-    [~, Y] = propagate_nbody(ts, Y, time, body, options, 1e-12, 1e-6, 0);
+    [reached, Y] = propagate_nbody(ts, Y, time, body, options, 1e-12, 1e-6, 0);
+end
+mu = flight.mu(body);
+above_surface = abs(reached - time) < 1 && passes_above(Y(1:6), mu, flight.radius(body));
+offset = 0;
+if ~above_surface
+    Y = entry;
+    approach = time - 86400;
+    if body == 5
+        approach = time - 0.1 * 86400;
+    end
+    if approach > ts
+        [~, Y] = propagate_nbody(ts, Y, approach, body, options, 1e-12, 1e-6, 0);
+        ts = approach;
+    end
+    offset = ts - time;
 end
 Phi = reshape(Y(7:42), 6, 6);
-mu = flight.mu(body);
 m = bplane_target(Y(1:6), mu);
+m(3) = m(3) + offset;
 G = zeros(3, 6);
 for k = 1:6
     h = 1e-2;
@@ -37,4 +54,12 @@ for k = 1:6
     G(:, k) = (bplane_target(Y(1:6) + d, mu) - bplane_target(Y(1:6) - d, mu)) / (2 * h);
 end
 M = G * Phi;
+end
+
+function ok = passes_above(y, mu, radius)
+ok = false;
+if any(isnan(y)) || dot(y(4:6), y(4:6)) <= 2 * mu / norm(y(1:3))
+    return
+end
+ok = periapsis_radius(y, mu) > radius;
 end

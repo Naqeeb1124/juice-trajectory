@@ -7,7 +7,7 @@ previous = Inf;
 for k = 1:40
     z = y;
     z(4:6) = z(4:6) + dv;
-    [m, M] = target_error(t, z, body, time, planned, flight, options);
+    [m, M, above_surface] = target_error(t, z, body, time, planned, flight, options);
     e = m - bplane;
     if k == 1
         miss = e;
@@ -18,7 +18,7 @@ for k = 1:40
         break
     end
     if size_e < 0.02 || (k > 4 && size_e < 1 && size_e > 0.5 * previous)
-        converged = size_e < 1;
+        converged = size_e < 1 && above_surface;
         break
     end
     previous = size_e;

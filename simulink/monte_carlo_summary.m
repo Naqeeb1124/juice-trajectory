@@ -11,6 +11,7 @@ good = cellfun(@isstruct, S.results);
 R = [S.results{good}];
 reached = arrayfun(@(r) ~isnan(r.encounter(end).time), R);
 fprintf('completed %d of %d, reached Jupiter %d\n', nnz(good), numel(good), nnz(reached));
+g = delivery_gate({R.encounter}, flight);
 R = R(reached);
 names = {'Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter'};
 for e = [1 3:numel(R(1).encounter)]
@@ -19,7 +20,6 @@ for e = [1 3:numel(R(1).encounter)]
     fprintf('  %-8s delivery error median %.2f km, 95 percent %.2f km, 99 percent %.2f km, time 95 percent %.2f s\n', names{R(1).encounter(e).body}, ...
         median(miss), prctile(miss, 95), prctile(miss, 99), prctile(abs(b(3, :)), 95));
 end
-g = delivery_gate({R.encounter}, flight);
 for k = 1:numel(g)
     verdict = 'FAILED';
     if g(k).passed

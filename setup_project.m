@@ -8,8 +8,10 @@ for k = 1:numel(folders)
     end
 end
 addpath(root);
-if ~isfolder(fullfile(root, 'build'))
-    mkdir(fullfile(root, 'build'));
+for folder = {'build', fullfile('results', 'figures')}
+    if ~isfolder(fullfile(root, folder{1}))
+        mkdir(fullfile(root, folder{1}));
+    end
 end
 addpath(fullfile(root, 'build'));
 tools = fullfile(getenv('USERPROFILE'), 'tools', 'casadi-3.8.2');

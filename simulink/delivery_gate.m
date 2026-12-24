@@ -15,6 +15,7 @@ for e = 1:n
 end
 altitude = cell2mat(cellfun(@(q) [q(1:n).altitude], encounters(:), 'UniformOutput', false));
 offset = abs(altitude - planned);
+offset(isnan(altitude) | altitude < 0) = Inf;
 spread = prctile(offset, 99, 1);
 g = struct('name', names, 'planned', num2cell(planned), 'limit', num2cell(limit), 'median', num2cell(median(offset, 1)), 'spread', num2cell(spread), ...
     'lowest', num2cell(min(altitude, [], 1)), 'passed', num2cell(spread <= limit));

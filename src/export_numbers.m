@@ -37,7 +37,8 @@ put('perigeeMean', '%.0f', mean(perigee));
 put('perigeeSpread', '%.0f', std(perigee));
 put('perigeeLowest', '%.0f', min(perigee));
 names = {'Moon', 'EarthOne', 'Venus', 'EarthTwo', 'EarthThree'};
-gate = delivery_gate({G.encounter}, flight);
+A = [R{cellfun(@isstruct, R)}];
+gate = delivery_gate({A.encounter}, flight);
 for e = 1:5
     put(['spread' names{e}], '%.1f', gate(e).spread);
     if gate(e).passed
