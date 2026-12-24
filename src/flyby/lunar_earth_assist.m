@@ -1,0 +1,40 @@
+function [vinf_out, perigee, time_to_perigee, ok, vinf_moon, state_after] = lunar_earth_assist(vinf_in, t_moon, rp_moon, beta)
+E = coder.load('ephemeris.mat', 'mu');
+mu_e = E.mu(4);
+mu_m = E.mu(5);
+[re, ve] = ephemeris(t_moon, 4);
+[rm, vm] = ephemeris(t_moon, 5);
+r = rm - re;
+w = vm - ve;
+R = norm(r);
+i_r = r / R;
+speed = norm(vinf_in);
+i_s = vinf_in / speed;
+D = sqrt(mu_e / (R * max(1e-6, 1 - dot(i_r, i_s))) + speed^2 / 4);
+v = (D + speed / 2) * i_s - (D - speed / 2) * i_r;
+u = v - w;
+vinf_moon = norm(u);
+u_out = rotate_vinf(u, mu_m, rp_moon, beta);
+va = u_out + w;
+state_after = [r; va];
+h = cross(r, va);
+e = cross(va, h) / mu_e - i_r;
+ecc = norm(e);
+energy = dot(va, va) / 2 - mu_e / R;
+ok = energy > 0 && dot(r, va) < 0;
+vinf_out = zeros(3, 1);
+perigee = 0;
+time_to_perigee = 0;
+if energy <= 0
+    return
+end
+p_hat = e / ecc;
+q_hat = cross(h, p_hat) / norm(h);
+c = -1 / ecc;
+s = sqrt(1 - c^2);
+vinf_out = sqrt(2 * energy) * (c * p_hat + s * q_hat);
+a = mu_e / (2 * energy);
+perigee = a * (ecc - 1);
+F = asinh(dot(r, va) / (ecc * sqrt(mu_e * a)));
+time_to_perigee = -sqrt(a^3 / mu_e) * (ecc * sinh(F) - F);
+end
