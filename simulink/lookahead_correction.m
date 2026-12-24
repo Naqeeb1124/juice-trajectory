@@ -10,10 +10,20 @@ for k = 1:numel(flight.slot_time)
 end
 t_clean = flight.slot_time(next);
 [ok, second, D] = later_cost(t, y, dv, index, t_clean, planned, flight, options);
-if ~ok
+cost = Inf;
+if ok
+    cost = norm(dv - reference) + norm(second);
+end
+[ok_hold, second_hold, D_hold] = later_cost(t, y, reference, index, t_clean, planned, flight, options);
+if ok_hold && norm(second_hold) < cost
+    dv = reference;
+    second = second_hold;
+    D = D_hold;
+    cost = norm(second_hold);
+end
+if isinf(cost)
     return
 end
-cost = norm(dv - reference) + norm(second);
 start_cost = cost;
 for it = 1:10
     A = [eye(3); D];

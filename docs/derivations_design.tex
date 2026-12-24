@@ -1,0 +1,199 @@
+\section{Frames, time and planet positions}
+
+All vectors use the J2000 ecliptic axes of SPICE. Time is barycentric dynamical time in seconds after J2000. The planet positions come from DE440 \cite{PA21}. I sample the kernel at Chebyshev nodes on short intervals and store the coefficients $c_k$. On one interval, with $s\in[-1,1]$,
+\begin{equation}
+\mathbf r(s)=\sum_{k=0}^{n}\mathbf c_k T_k(s),\qquad T_{k+1}=2sT_k-T_{k-1}.
+\end{equation}
+The Clenshaw recurrence evaluates the sum and its derivative. The largest difference from the kernel is $1.3\times10^{-5}$ km in position over 3000 random dates. The design code, the propagator and the Simulink model all use these series.
+
+\section{Lambert's problem}
+
+\subsection{Flight time}
+
+Two positions $\mathbf r_1,\mathbf r_2$ and a flight time $\Delta t$ are given. Let $\theta$ be the transfer angle, $c=|\mathbf r_2-\mathbf r_1|$ the chord and $s=(r_1+r_2+c)/2$. For an ellipse with eccentric anomalies $E_1,E_2$ define
+\begin{equation}
+\psi=\tfrac12(E_2-E_1),\qquad \bar E=\tfrac12(E_1+E_2),\qquad \cos\varphi=e\cos\bar E .
+\end{equation}
+From $r=a(1-e\cos E)$ and the sum-to-product rule,
+\begin{align}
+r_1+r_2&=2a-ae(\cos E_1+\cos E_2)=2a(1-\cos\varphi\cos\psi).
+\end{align}
+In perifocal coordinates $X=a(\cos E-e)$ and $Y=a\sqrt{1-e^2}\sin E$. Therefore
+\begin{align}
+c^2&=a^2(\cos E_2-\cos E_1)^2+a^2(1-e^2)(\sin E_2-\sin E_1)^2\\
+&=4a^2\sin^2\psi\left[\sin^2\bar E+(1-e^2)\cos^2\bar E\right]\\
+&=4a^2\sin^2\psi\,(1-e^2\cos^2\bar E)=4a^2\sin^2\psi\sin^2\varphi .
+\end{align}
+So $c=2a\sin\psi\sin\varphi$. Set $\alpha=\varphi+\psi$ and $\beta=\varphi-\psi$. Then
+\begin{align}
+2s=r_1+r_2+c&=2a\left[1-\cos(\varphi+\psi)\right]=4a\sin^2(\alpha/2),\\
+2(s-c)=r_1+r_2-c&=2a\left[1-\cos(\varphi-\psi)\right]=4a\sin^2(\beta/2).
+\end{align}
+Kepler's equation at both ends, with $N$ complete revolutions, gives
+\begin{align}
+\sqrt{\mu/a^3}\,\Delta t&=2\pi N+(E_2-E_1)-e(\sin E_2-\sin E_1)\\
+&=2\pi N+2\psi-2\cos\varphi\sin\psi\\
+&=2\pi N+(\alpha-\beta)-(\sin\alpha-\sin\beta).
+\end{align}
+Define $x=\cos(\alpha/2)$, $y=\cos(\beta/2)$ and $\lambda^2=(s-c)/s$, with $\lambda<0$ when $\theta>\pi$. Then
+\begin{equation}
+1-x^2=\frac{s}{2a},\qquad \sin(\beta/2)=\lambda\sqrt{1-x^2},\qquad y=\sqrt{1-\lambda^2(1-x^2)} .
+\end{equation}
+Let $T=\sqrt{2\mu/s^3}\,\Delta t$. Substitute $a=s/[2(1-x^2)]$, $\sin\alpha=2x\sqrt{1-x^2}$ and $\sin\beta=2\lambda y\sqrt{1-x^2}$:
+\begin{equation}
+T(x)=\frac{1}{1-x^2}\left[\frac{\psi+\pi N}{\sqrt{1-x^2}}-x+\lambda y\right],\qquad \cos\psi=xy+\lambda(1-x^2).
+\label{eq:time}
+\end{equation}
+
+\subsection{Derivatives}
+
+Write $u=1-x^2$. From $y^2=1-\lambda^2u$, $y'=\lambda^2x/y$. From $x=\cos(\alpha/2)$ and $\sin(\beta/2)=\lambda\sqrt u$,
+\begin{equation}
+\frac{\alpha'}{2}=-\frac{1}{\sqrt u},\qquad \frac{\beta'}{2}=-\frac{\lambda x}{y\sqrt u},\qquad \psi'=-\frac{1}{\sqrt u}+\frac{\lambda x}{y\sqrt u}.
+\end{equation}
+Multiply \eqref{eq:time} by $u^{3/2}$ and differentiate. The left side becomes $u^{3/2}T'-3xu^{1/2}T$. The right side times $\sqrt u$ is
+\begin{align}
+&-1+\frac{\lambda x}{y}+(2x^2-1)+\frac{\lambda^3xu}{y}-\lambda xy\\
+&=-2u+\frac{\lambda x}{y}(1-y^2)+\frac{\lambda^3xu}{y}=-2u+\frac{2\lambda^3xu}{y}.
+\end{align}
+Divide by $u$:
+\begin{equation}
+(1-x^2)\,T'=3xT-2+\frac{2\lambda^3x}{y}.
+\label{eq:dT}
+\end{equation}
+Differentiating \eqref{eq:dT} twice gives
+\begin{align}
+(1-x^2)\,T''&=3T+5xT'+\frac{2(1-\lambda^2)\lambda^3}{y^3},\\
+(1-x^2)\,T'''&=7xT''+8T'-\frac{6(1-\lambda^2)\lambda^5x}{y^5}.
+\end{align}
+The derivative with respect to $\lambda$ follows from $y_\lambda=-\lambda u/y$ and $\psi_\lambda=-\sqrt u/y$:
+\begin{equation}
+T_\lambda=\frac1u\left[-\frac1y+y-\frac{\lambda^2u}{y}\right]=\frac{1}{u}\cdot\frac{-1+y^2-\lambda^2u}{y}=-\frac{2\lambda^2}{y}\le0 .
+\label{eq:Tl}
+\end{equation}
+
+\subsection{Branches}
+
+For $N=0$, $T$ falls as $x$ grows, so one root exists. For $N\ge1$, $T$ has one minimum $T_{\min}$ at $x_m$ \cite{GO90,IZ15}. If $T<T_{\min}$ no solution exists. Otherwise branch 1 has $x<x_m$ and branch 2 has $x>x_m$. The solver first finds $x_m$ and then keeps a bracket on the chosen side. A third-order step is accepted only inside the bracket. The pair $(N,\text{branch})$ is an input. It cannot change during an optimisation.
+
+\subsection{Velocities}
+
+From $\mathbf r\cdot\mathbf v=\sqrt{\mu a}\,e\sin E$ and $r_2-r_1=2ae\sin\bar E\sin\psi$, with $\rho=(r_1-r_2)/c$,
+\begin{equation}
+e\sin\bar E=\frac{r_2-r_1}{2a\sin\psi}=-\rho\sin\varphi .
+\end{equation}
+Then
+\begin{align}
+e\sin E_1&=e\sin\bar E\cos\psi-e\cos\bar E\sin\psi=-\rho\sin\varphi\cos\psi-\cos\varphi\sin\psi .
+\end{align}
+Use $\sin\varphi\cos\psi=\tfrac12(\sin\alpha+\sin\beta)$ and $\cos\varphi\sin\psi=\tfrac12(\sin\alpha-\sin\beta)$, and let $\gamma=\sqrt{\mu s/2}=\sqrt{\mu au}$:
+\begin{align}
+v_{r1}&=\frac{\gamma}{r_1}\left[(\lambda y-x)-\rho(\lambda y+x)\right],&
+v_{r2}&=-\frac{\gamma}{r_2}\left[(\lambda y-x)+\rho(\lambda y+x)\right].
+\end{align}
+For the transverse part, the area rule gives
+\begin{equation}
+r_1r_2\sin\theta=a^2\sqrt{1-e^2}\,\cdot2\sin\psi(\cos\psi-\cos\varphi),\qquad \cos\psi-\cos\varphi=2\sin\frac\alpha2\sin\frac\beta2=2\lambda u .
+\end{equation}
+Also $r_1r_2\sin\theta=2\sqrt{r_1r_2}\sin(\theta/2)\lambda s$ because $\lambda s=\sqrt{r_1r_2}\cos(\theta/2)$. With $au=s/2$,
+\begin{equation}
+\sqrt{1-e^2}=\frac{\sqrt{r_1r_2}\sin(\theta/2)}{a\sin\psi},\qquad \sin\psi=\sqrt u\,(y-\lambda x).
+\end{equation}
+Since $(y-\lambda x)(y+\lambda x)=1-\lambda^2=c/s$, the angular momentum is
+\begin{equation}
+h=\sqrt{\mu a(1-e^2)}=\gamma\sigma(y+\lambda x),\qquad \sigma=\frac{2\sqrt{r_1r_2}\sin(\theta/2)}{c},\qquad v_{ti}=\frac{h}{r_i}.
+\end{equation}
+The plane normal is $\mathbf r_1\times\mathbf r_2$, turned to point north. When $|\mathbf r_1\times\mathbf r_2|<10^{-8}r_1r_2$ the plane is undefined. The solver then reports a singular case and needs a plane from the caller.
+
+\section{Flybys}
+
+\subsection{Unpowered flyby}
+
+Relative to the planet, $v_\infty^2=\mu/|a|$ and $r_p=|a|(e-1)$, so $e=1+r_pv_\infty^2/\mu$. The true anomaly of the asymptote satisfies $\cos\nu_\infty=-1/e$. The velocity turns by $\delta=2\nu_\infty-\pi$, so
+\begin{equation}
+\sin\frac\delta2=\frac1e=\frac{1}{1+r_pv_\infty^2/\mu},\qquad r_p=\frac{\mu}{v_\infty^2}\left(\frac{1}{\sin(\delta/2)}-1\right).
+\end{equation}
+An unpowered flyby needs $|\mathbf v_\infty^-|=|\mathbf v_\infty^+|$ and $r_p\ge R+300$ km. At periapsis the position points along $\hat{\mathbf v}^-_\infty-\hat{\mathbf v}^+_\infty$ and the velocity along $\hat{\mathbf v}^-_\infty+\hat{\mathbf v}^+_\infty$, with speed $\sqrt{v_\infty^2+2\mu/r_p}$.
+
+\subsection{Moon flyby before the Earth flyby}
+
+The spacecraft enters with $\mathbf v_\infty=v_\infty\hat{\mathbf s}$ and meets the Moon at $\mathbf r=r\hat{\mathbf r}$. I need its velocity there. First take an outgoing asymptote $\hat{\mathbf s}$ and write $\mathbf v=A\hat{\mathbf s}+B\hat{\mathbf r}$. Then $\mathbf h=rA\,\hat{\mathbf r}\times\hat{\mathbf s}$. The eccentricity vector is constant:
+\begin{equation}
+\mathbf v\times\mathbf h=\mu(\hat{\mathbf r}+\mathbf e),\qquad v_\infty\hat{\mathbf s}\times\mathbf h=\mu(\hat{\mathbf s}+\mathbf e).
+\end{equation}
+Subtract, and let $k=\hat{\mathbf r}\cdot\hat{\mathbf s}$. Use $\hat{\mathbf s}\times(\hat{\mathbf r}\times\hat{\mathbf s})=\hat{\mathbf r}-k\hat{\mathbf s}$ and $\hat{\mathbf r}\times(\hat{\mathbf r}\times\hat{\mathbf s})=k\hat{\mathbf r}-\hat{\mathbf s}$:
+\begin{equation}
+rA\left[(A-v_\infty)(\hat{\mathbf r}-k\hat{\mathbf s})+B(k\hat{\mathbf r}-\hat{\mathbf s})\right]=\mu(\hat{\mathbf r}-\hat{\mathbf s}).
+\end{equation}
+The two components give $(A-v_\infty)+Bk=k(A-v_\infty)+B$, so $B=A-v_\infty$. Then
+\begin{equation}
+rA(A-v_\infty)(1+k)=\mu\;\Rightarrow\; A=\frac{v_\infty}{2}+D,\quad B=D-\frac{v_\infty}{2},\quad D=\sqrt{\frac{v_\infty^2}{4}+\frac{\mu}{r(1+k)}} .
+\end{equation}
+Reversing time gives the incoming case: $\mathbf v=(D+\tfrac{v_\infty}{2})\hat{\mathbf s}-(D-\tfrac{v_\infty}{2})\hat{\mathbf r}$ with $1-k$ in place of $1+k$. The Moon turns $\mathbf v-\mathbf v_{\text{Moon}}$ by its own flyby formula. The new geocentric state gives the outgoing asymptote, the perigee and the time from the Moon to perigee. The search uses the lunar altitude, the flyby plane angle and this time as variables.
+
+\section{Stage 2 optimisation}
+
+For one sequence and one set of $(N,\text{branch})$, the variables are the event dates, the date and position of each deep-space manoeuvre and the lunar variables. The cost is
+\begin{equation}
+J=\sum_i|\Delta\mathbf v_i|+\sqrt{v_{\infty J}^2+\frac{2\mu_J}{r_J}}-\sqrt{2\mu_J\left(\frac1{r_J}-\frac1{r_J+r_A}\right)},
+\end{equation}
+with $r_J=14R_J$ and $r_A=240R_J$. The last two terms are the burn into the published capture orbit. The constraints are equal V-infinity magnitudes, bending limits, perihelion at least 0.64 AU, the launcher limits and the launch side of the Earth. A grid search over ballistic arcs supplies the starting dates. It solves for each later flyby date where the magnitudes match. MultiStart with \texttt{fmincon} then refines random starts.
+
+\section{Full dynamics}
+
+\subsection{Equations of motion about a moving centre}
+
+In an inertial frame a point mass $j$ at $\mathbf p_j$ gives $\ddot{\mathbf R}=-\sum_j\mu_j(\mathbf R-\mathbf p_j)/|\mathbf R-\mathbf p_j|^3$. Let $\mathbf r=\mathbf R-\mathbf p_c$ and $\mathbf d_j=\mathbf p_j-\mathbf p_c$ for a centre $c$. Then
+\begin{equation}
+\ddot{\mathbf r}=-\frac{\mu_c\mathbf r}{r^3}-\sum_{j\ne c}\mu_j\left[\frac{\mathbf r-\mathbf d_j}{|\mathbf r-\mathbf d_j|^3}+\frac{\mathbf d_j}{d_j^3}\right]+\mathbf a_S+\mathbf a_R-\mathbf a_{R,c}+\mathbf a_{J2}.
+\end{equation}
+With $\mathbf d,\mathbf u$ the position and velocity relative to the Sun,
+\begin{align}
+\mathbf a_S&=\frac{C_RA}{m}\,\frac{S_0}{c}\,\frac{\text{AU}^2}{d^3}\,\mathbf d, &
+\mathbf a_R&=\frac{\mu_S}{c^2d^3}\left[\left(\frac{4\mu_S}{d}-u^2\right)\mathbf d+4(\mathbf d\cdot\mathbf u)\mathbf u\right],\\
+\mathbf a_{J2}&=\frac32J_2\mu_ER_E^2\left[\left(\frac{5z^2}{r^7}-\frac{1}{r^5}\right)\mathbf r-\frac{2z}{r^5}\hat{\mathbf k}\right].
+\end{align}
+The term $\mathbf a_{R,c}$ is the relativistic acceleration of the centre itself. DE440 planets follow relativistic motion. Without this term the same arc integrated about the Sun and about the Earth differed by 0.27 km after 20 days. With it the difference is 0.011 km.
+
+\subsection{State transition matrix}
+
+With $\mathbf y=(\mathbf r,\mathbf v)$ and $\dot{\mathbf y}=\mathbf f(t,\mathbf y)$, the matrix $\Phi=\partial\mathbf y(t)/\partial\mathbf y_0$ obeys $\dot\Phi=(\partial\mathbf f/\partial\mathbf y)\Phi$ with $\Phi(t_0)=I$. The gravity gradient of each body is $\mu_j(3\mathbf d\mathbf d^T/d^5-I/d^3)$. The solar-pressure sensitivity is a seventh column. For a change of the initial time with fixed initial state, differentiate $\mathbf y(t_1;t_0,\mathbf y(t_0))=\text{const}$ along one trajectory:
+\begin{equation}
+\frac{\partial\mathbf y_1}{\partial t_0}+\Phi\,\mathbf f(t_0,\mathbf y_0)=0\;\Rightarrow\;\frac{\partial\mathbf y_1}{\partial t_0}=-\Phi\,\mathbf f(t_0,\mathbf y_0).
+\end{equation}
+The integrator is an eighth-order Dormand-Prince pair with adaptive steps.
+
+\subsection{Two-sided shooting}
+
+Each flyby has six parameters: its time, the incoming $\mathbf v_\infty$ and two angles of the outgoing direction. They fix the periapsis state. I integrate forward from one flyby and backward from the next, in planet-centred coordinates near the planet, and match both at a middle time $t_m$:
+\begin{equation}
+\mathbf g_k=\mathbf y^{\rightarrow}(t_m)-\mathbf y^{\leftarrow}(t_m)=0 .
+\end{equation}
+A manoeuvre at $t_d$ inside a leg gives
+\begin{equation}
+\frac{\partial\mathbf y(t_m)}{\partial t_d}=\Phi(t_m,t_d)\left[\mathbf f(t_d,\mathbf y^-)-\mathbf f(t_d,\mathbf y^+)\right],\qquad \frac{\partial\mathbf y(t_m)}{\partial\Delta\mathbf v}=\Phi(t_m,t_d)\begin{bmatrix}0\\I\end{bmatrix}.
+\end{equation}
+The V-infinity parameters make the legs nearly linear. Starting from patched conics with gaps of $7\times10^6$ km, a minimum-norm Newton iteration closes them to $10^{-4}$ km in eight steps. An interior-point method with these gradients and a Hessian from differences of the gradient then minimises $J$.
+
+\section{Primer vector}
+
+Let $\boldsymbol\eta_k$ be the multiplier of $\mathbf g_k$. Add a small impulse $\delta\mathbf v$ at time $t$ on leg $k$. To first order the cost changes by
+\begin{equation}
+\delta J=|\delta\mathbf v|+\boldsymbol\eta_k^T\Phi(t_m,t)\begin{bmatrix}0\\I\end{bmatrix}\delta\mathbf v=|\delta\mathbf v|-\mathbf p(t)\cdot\delta\mathbf v,\qquad
+\mathbf p(t)=-\begin{bmatrix}0&I\end{bmatrix}\Phi(t_m,t)^T\boldsymbol\eta_k .
+\end{equation}
+The best direction is along $\mathbf p$, so $\delta J=(1-|\mathbf p|)|\delta\mathbf v|$. An extra impulse lowers the cost exactly when $|\mathbf p|>1$. This is the result of Lion and Handelsman \cite{LH68}. The conditions $\partial J/\partial\Delta\mathbf v=0$ and $\partial J/\partial t_d=0$ give
+\begin{equation}
+\mathbf p(t_d)=\frac{\Delta\mathbf v}{|\Delta\mathbf v|},\qquad \dot{\mathbf p}(t_d)\cdot\mathbf p(t_d)=0 .
+\end{equation}
+The same formula holds through flybys, because they are part of the integrated motion.
+
+\section{Finite burns}
+
+With thrust $F$ and exhaust speed $c$, Pontryagin's principle for minimum propellant uses
+\begin{equation}
+H=\boldsymbol\lambda_r\cdot\mathbf v+\boldsymbol\lambda_v\cdot\left(\mathbf g+\frac Fm\hat{\mathbf u}\right)-\lambda_m\frac Fc .
+\end{equation}
+Minimum $H$ puts $\hat{\mathbf u}$ along $-\boldsymbol\lambda_v=\mathbf p$ (up to scale) and makes the engine burn when $S=|\mathbf p|c/m-\lambda_m'>0$. The mass costate obeys $\dot\lambda_m'=F|\mathbf p|/m^2$. With $J=c\ln(m_0/m_f)$ its final value is $c/m_f$. If $|\mathbf p|=1$ during the burn, then $\lambda_m'=c/m$ solves this equation, because $\frac{d}{dt}(c/m)=c\,(F/c)/m^2=F/m^2$. So $S=0$ at both ends is the same as $|\mathbf p|=1$ at both ends, up to terms of the size of the change of $|\mathbf p|$ during the burn. I replace each impulse by a thrust arc that follows $\mathbf p(t)$, optimise again and check $|\mathbf p|-1$ at both ends.
+
+The size of the gravity loss follows from the curvature of $|\mathbf p|$. For a constant gradient of size $\mu/r^3$ and burn time $t_b$, the average of $1-|\mathbf p|$ is $\mu t_b^2/(24r^3)$. At 1 AU with $t_b=2954$ s this is $1.4\times10^{-8}$, so the loss is about $3\times10^{-6}$ m/s for 218 m/s.

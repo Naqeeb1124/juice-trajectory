@@ -1,0 +1,100 @@
+\section{The Simulink flight}
+
+\subsection{Truth model}
+
+The truth subsystem integrates the equations of motion about the dominant body with a variable-step solver. The centre changes at 900,000 km from the Earth, 60,000 km from the Moon, 600,000 km from Venus and 45 million km from Jupiter. At a change the integrator state is reset to $\mathbf r+\mathbf p_{\text{old}}-\mathbf p_{\text{new}}$, and the same for velocity. The equations are exact about any centre, so the switching distance does not change the path. The engine integrates $F/m$ and stops when the delivered velocity change reaches the command. Zero-crossing detection finds this instant and each closest approach.
+
+\subsection{Equivalent instant of a burn}
+
+Navigation and guidance replace a burn by one impulse. The best instant is the centroid of the acceleration. With $m=m_0-qt$, $q=F/c$ and $L=\ln(m_0/m_1)=\Delta v/c$,
+\begin{align}
+\Delta v&=\int_0^{t_b}\frac{F}{m}dt=cL,\\
+\int_0^{t_b}(t_b-t)\frac Fm\,dt&=c\int_0^{t_b}\ln\frac{m_0}{m}\,dt=c\left[t_b-\frac{m_1}{q}L\right],
+\end{align}
+where the second line uses integration by parts and $\int\ln(m_0/m)\,dt=\frac1q\left[m_0-m_1-m_1\ln(m_0/m_1)\right]$. The centroid is
+\begin{equation}
+t_c=t_b-\frac{1}{L}\left[t_b-\frac{m_1}{q}L\right]=t_b\left(1-\frac1L+\frac{1}{e^L-1}\right),
+\end{equation}
+because $m_1/q=t_b\,m_1/(m_0-m_1)=t_b/(e^L-1)$. For $L\to0$ this is $t_b(1/2+L/12)$. The 218 m/s burn lasts 2954 s and its centroid is 17 s after the middle. Ignoring this gave a position error of 3.7 km, and the filter turned it into a velocity error of 25 m/s.
+
+The engine stops on measured velocity. A burn that must deliver $\Delta v+\delta$ runs longer, so $\delta$ arrives at the end and not at $t_c$. The filter therefore adds a position uncertainty $\sigma_\parallel(t_b-t_c)$.
+
+\subsection{Tracking}
+
+For a station at $\mathbf r_s$ let $\mathbf d=\mathbf r-\mathbf r_s$, $\rho=|\mathbf d|$ and $\hat{\mathbf u}=\mathbf d/\rho$. Then
+\begin{equation}
+\dot\rho=\hat{\mathbf u}\cdot\dot{\mathbf d},\qquad \frac{\partial\rho}{\partial\mathbf r}=\hat{\mathbf u}^T,\qquad \frac{\partial\dot\rho}{\partial\mathbf r}=\frac{(\dot{\mathbf d}-\dot\rho\hat{\mathbf u})^T}{\rho},\qquad \frac{\partial\dot\rho}{\partial\mathbf v}=\hat{\mathbf u}^T .
+\end{equation}
+The spacecraft is visible above 10 degrees elevation. There is no tracking within 5 degrees of the Sun behind it. Signals are geometric: truth and filter both ignore light time.
+
+\subsection{Square-root filter}
+
+The state is position, velocity, a solar-pressure factor and the error of the last manoeuvre. The covariance is $P=SS^T$. The time update is
+\begin{equation}
+P^-=FPF^T+GG^T=\begin{bmatrix}FS&G\end{bmatrix}\begin{bmatrix}FS&G\end{bmatrix}^T .
+\end{equation}
+A QR factorisation of $[FS\;\;G]^T=QR$ gives $P^-=R^TR$, so $S^-=R^T$. For one measurement with row $\mathbf h$ and noise $\sigma$, let $\mathbf w=S^T\mathbf h^T$ and $\alpha=1/(\mathbf w^T\mathbf w+\sigma^2)$. The Kalman gain is $K=\alpha S\mathbf w$. The new covariance is
+\begin{equation}
+P^+=S(I-\alpha\mathbf w\mathbf w^T)S^T .
+\end{equation}
+Seek $I-\alpha\mathbf w\mathbf w^T=(I-\kappa\mathbf w\mathbf w^T)^2$. With $w^2=\mathbf w^T\mathbf w$ this needs $\kappa^2w^2-2\kappa+\alpha=0$, so
+\begin{equation}
+\kappa=\frac{1-\sqrt{1-\alpha w^2}}{w^2}=\frac{\alpha}{1+\sqrt{1-\alpha w^2}}=\frac{\alpha}{1+\sqrt{\alpha\sigma^2}},\qquad S^+=S-\frac{K\mathbf w^T}{1+\sqrt{\alpha}\,\sigma}.
+\end{equation}
+At a manoeuvre, $S$ gains three columns with the execution error in velocity and in the manoeuvre states, and three columns with the position term above.
+
+\subsection{B-plane guidance}
+
+Let $\hat{\mathbf S}$ be the incoming asymptote, $\hat{\mathbf T}=\hat{\mathbf S}\times\hat{\mathbf z}/|\cdot|$ and $\hat{\mathbf R}=\hat{\mathbf S}\times\hat{\mathbf T}$. The aim point is $\mathbf B=(h/v_\infty)\,\hat{\mathbf S}\times\hat{\mathbf h}$. The target vector is $\mathbf m=(\mathbf B\cdot\hat{\mathbf T},\mathbf B\cdot\hat{\mathbf R},t_p)$, where the time to periapsis follows from the hyperbolic Kepler equation. With $M=(\partial\mathbf m/\partial\mathbf y)\Phi$ and $M_v$ its velocity columns, Newton's method solves
+\begin{equation}
+\Delta\mathbf v\leftarrow\Delta\mathbf v-M_v^{-1}\left[\mathbf m(\Delta\mathbf v)-\mathbf m^*\right].
+\end{equation}
+
+Exact targets fix the place and time of arrival but leave an error in $\mathbf v_\infty$. The next flyby passes this error on. With exact targets the corrections cost 429 m/s in one flight. So guidance also chooses where to aim. Let $\Delta\mathbf v_1$ be the present burn and $\Delta\mathbf v_2(\Delta\mathbf v_1)$ the clean-up after the next flyby that restores the following target. Both are computed with full propagation through the flyby. Let $\Phi_2$ map the present velocity to the state at the clean-up and let $M_2$ be the target sensitivity there. Then
+\begin{equation}
+D=\frac{\partial\Delta\mathbf v_2}{\partial\Delta\mathbf v_1}=-M_{2,v}^{-1}M_2\Phi_2\begin{bmatrix}0\\I\end{bmatrix},\qquad
+\begin{bmatrix}I\\D\end{bmatrix}\delta=-\begin{bmatrix}\Delta\mathbf v_1\\\Delta\mathbf v_2\end{bmatrix}\ \text{(least squares)} .
+\end{equation}
+A step is kept only if $|\Delta\mathbf v_1|+|\Delta\mathbf v_2|$ falls, the flyby stays above 300 km and the Earth perigee after the Moon stays above 4000 km. The iteration starts from the cheaper of two candidates: the exact-target burn and no burn. This is a local least-squares step inside the guidance law. The mission optimiser is not in the model.
+
+\section{Certified global bound}
+
+\subsection{The bounded problem}
+
+Part 5 asks for a proof, inside a stated box of dates, that no better solution exists in the patched-conic model. I bound the ballistic part of the mission: Earth, Venus, Earth, Earth, Jupiter with dates $t_1,\dots,t_5$, all revolution counts and branches that fit, equal V-infinity magnitudes, bending limits at 300 km altitude and planet positions from the Chebyshev series. The first leg before $t_1$ enters through the published leverage factor of two \cite{B24}. The cost is
+\begin{equation}
+J=\tfrac12|\mathbf v_\infty(t_1)|+\sqrt{|\mathbf v_{\infty J}|^2+2\mu_J/r_J}.
+\end{equation}
+
+\subsection{Interval enclosures}
+
+Each number is an interval $[\underline a,\overline a]$. IEEE operations have relative error below $2^{-53}$. I widen each result by $2^{-52}$ of its size, so every interval contains the exact value. The only other function needed is $\arctan$. I reduce its argument three times with $\arctan x=2\arctan\frac{x}{1+\sqrt{1+x^2}}$ and sum thirteen terms of the series with a bound for the rest.
+
+For a cell of dates $t_1\in\mathbf t_1,t_2\in\mathbf t_2$ the planet positions are Taylor sums with a bound on the next derivative. The root $x$ is enclosed by monotonicity: $T_\lambda\le0$ from \eqref{eq:Tl} and the sign of $T'$ on each branch give the two corners of $(\lambda,T)$ that bound $x$. Interval evaluation of \eqref{eq:time} at two trial points proves the bracket. First derivatives with respect to both dates follow from
+\begin{equation}
+dx=\frac{dT-T_\lambda\,d\lambda}{T'} .
+\end{equation}
+The mean value form then gives, for every output $f$,
+\begin{equation}
+f(t_1,t_2)\in f(c_1,c_2)+\mathbf f_{t_1}(\mathbf t_1-c_1)+\mathbf f_{t_2}(\mathbf t_2-c_2).
+\end{equation}
+If a cell contains a change of plane at 180 degrees, the direction is unknown. Then only the bound over all planes is used:
+\begin{equation}
+|\mathbf v_\infty|^2\ge(v_r-\mathbf V\cdot\hat{\mathbf r})^2+\left(v_t-|\mathbf V_\perp|\right)^2 .
+\end{equation}
+
+\subsection{Lower bound by dynamic programming}
+
+Leg $k$ depends only on $(t_k,t_{k+1})$. Let $c_k(i,j)$ be a lower bound of its cost on cell $(i,j)$, zero for the middle legs. Two cells $(i,j)$ of leg $k-1$ and $(j,l)$ of leg $k$ are compatible if their V-infinity intervals overlap and the bend is not proved impossible. Define
+\begin{equation}
+F_k(j,l)=c_k(j,l)+\min_{i\,\text{compatible}}F_{k-1}(i,j),\qquad F_1=c_1 .
+\end{equation}
+Every feasible trajectory lies in one chain of compatible cells, and its cost is at least the sum of the $c_k$ of that chain. So $\min F_4$ is a lower bound for the whole box. The same recursion backwards gives $B_k$. A cell with $F_k+B_k-c_k$ above the best known cost cannot contain a better solution. I delete it, split the others and repeat. The use of interval step bounds with a shortest-path search follows Coffee (MIT thesis, 2015).
+
+\subsection{Existence of the best solution}
+
+The best numerical solution satisfies three matching equations $\mathbf F(t_2,t_3,t_4)=0$ for fixed $t_1,t_5$. Let $\mathbf Y$ be a box with centre $\mathbf y$ and radius $\varepsilon$, $\mathbf J$ an interval enclosure of the Jacobian on $\mathbf Y$ and $C$ an approximate inverse. The Krawczyk operator is
+\begin{equation}
+K(\mathbf Y)=\mathbf y-C\mathbf F(\mathbf y)+(I-C\mathbf J)(\mathbf Y-\mathbf y).
+\end{equation}
+If $K(\mathbf Y)$ lies inside $\mathbf Y$, one exact solution exists in $\mathbf Y$. Its cost interval is then a proved upper bound.
