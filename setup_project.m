@@ -1,6 +1,6 @@
 function root = setup_project()
 root = fileparts(mfilename('fullpath'));
-folders = {'src','src/ephemeris','src/lambert','src/flyby','src/design','src/dynamics', 'src/shooting','src/optimal','simulink','tests'};
+folders = {'src','src/ephemeris','src/lambert','src/flyby','src/design','src/dynamics', 'src/shooting','src/optimal', 'src/certified','simulink','tests'};
 for k = 1:numel(folders)
     p = fullfile(root, folders{k});
     if isfolder(p)

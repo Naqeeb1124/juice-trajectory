@@ -55,6 +55,7 @@ flight.slot_target = slots(:, 2).';
 flight.slot_kind = slots(:, 3).';
 flight.decision_lead = 2 * day;
 flight.minimum_dv = 5e-6;
+flight.minimum_perigee = 4000;
 flight.main_engine = [425 320];
 flight.small_thrusters = [88 300];
 flight.main_engine_threshold = 5e-3;

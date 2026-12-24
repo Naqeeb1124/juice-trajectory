@@ -18,6 +18,9 @@ start_cost = cost;
 for it = 1:10
     A = [eye(3); D];
     step = -(A \ [dv - reference; second]);
+    if any(isnan(step))
+        break
+    end
     if norm(step) > 0.02
         step = step * 0.02 / norm(step);
     end
@@ -77,12 +80,18 @@ v = X(4:6);
 h = cross(r, v);
 e = cross(v, h) / flight.mu(body) - r / norm(r);
 periapsis = dot(h, h) / flight.mu(body) / (1 + norm(e));
-if periapsis < flight.radius(body) + 300
+if ~(periapsis > flight.radius(body) + 300)
     return
 end
-[~, Y] = propagate_nbody(time, Y, time + lead, centre, options, 1e-12, 1e-6, 0);
+[~, Y, ~, ~, closest] = propagate_nbody(time, Y, time + lead, centre, options, 1e-12, 1e-6, 4 * (body == 5));
+if body == 5 && ~(norm(closest(1:3)) > flight.radius(4) + flight.minimum_perigee)
+    return
+end
 Y = shift_centre(Y, time + lead, centre, 1);
 [~, Y] = propagate_nbody(time + lead, Y, t_clean, 1, options, 1e-12, 1e-6, 0);
+if any(isnan(Y))
+    return
+end
 Phi = reshape(Y(7:42), 6, 6);
 [second, ~, ok] = compute_correction(t_clean, Y(1:6), zeros(3, 1), flight.target_body(index + 1), flight.target_time(index + 1), ...
     flight.target_bplane(:, index + 1), false, flight, options);

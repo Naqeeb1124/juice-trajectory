@@ -1,0 +1,112 @@
+function r = enclose_leg(body1, body2, t1, t2, N, b)
+n = numel(t1.lo);
+c1 = 0.5 * (t1.lo + t1.hi);
+c2 = 0.5 * (t2.lo + t2.hi);
+[box, state] = evaluate(body1, body2, t1, t2, N, b);
+[mid, state_mid] = evaluate(body1, body2, interval(c1), interval(c2), N, b);
+e1 = t1 - interval(c1);
+e2 = t2 - interval(c2);
+r.state = state;
+centred = state == 1 & state_mid == 1;
+names = {'out', 'in'};
+for s = 1:2
+    q = names{s};
+    for k = 1:4
+        w = box.(q){k}.v;
+        f = mid.(q){k}.v + box.(q){k}.a .* e1 + box.(q){k}.b .* e2;
+        m = meet(w, f);
+        v = w;
+        v.lo(centred) = m.lo(centred);
+        v.hi(centred) = m.hi(centred);
+        r.(q){k} = v;
+    end
+end
+r.count = n;
+r.rate_out = {box.out{4}.a, box.out{4}.b};
+r.rate_in = {box.in{4}.a, box.in{4}.b};
+end
+
+function [r, state] = evaluate(body1, body2, t1, t2, N, b)
+mu = 132712440041.27942;
+[R1, V1] = planet_jets(body1, t1, 1);
+[R2, V2] = planet_jets(body2, t2, 2);
+n = numel(t1.lo);
+zero = interval(zeros(n, 1));
+one = interval(ones(n, 1));
+tof = jet(t2 - t1, -one, one);
+n1 = sqrt(square(R1{1}) + square(R1{2}) + square(R1{3}));
+n2 = sqrt(square(R2{1}) + square(R2{2}) + square(R2{3}));
+d = {R2{1} - R1{1}, R2{2} - R1{2}, R2{3} - R1{3}};
+chord = sqrt(square(d{1}) + square(d{2}) + square(d{3}));
+s = (n1 + n2 + chord) * interval(0.5);
+h = {R1{2} * R2{3} - R1{3} * R2{2}, R1{3} * R2{1} - R1{1} * R2{3}, R1{1} * R2{2} - R1{2} * R2{1}};
+product = n1 * n2;
+cosine = (R1{1} * R2{1} + R1{2} * R2{2} + R1{3} * R2{3}) / product;
+half = sqrt((interval(1) - cosine) * interval(0.5));
+size_h = sqrt(square(h{1}) + square(h{2}) + square(h{3}));
+crossing = has_zero(h{3}.v);
+g = ones(n, 1);
+g(h{3}.v.hi < 0) = -1;
+signum = interval(g);
+lambda = sqrt(product) * (size_h / product) * signum / (half * s * interval(2));
+f = interval(1) - chord.v ./ s.v;
+m = sqrt(f);
+wide = interval(-m.hi, m.hi);
+lv = lambda.v;
+lv.lo(crossing) = wide.lo(crossing);
+lv.hi(crossing) = wide.hi(crossing);
+lv = meet(lv, interval(-m.hi, m.hi));
+T = sqrt(interval(2 * mu * (1 - 1e-15), 2 * mu * (1 + 1e-15)) / (s * s * s)) * tof;
+[X, state] = bracket_x(lv, T.v, N, b);
+u = 1 - square(X);
+y = sqrt(1 - square(lv) .* u);
+Tx = (3 * T.v .* X - 2 + 2 * lv .* square(lv) .* X ./ y) ./ u;
+Tl = -(2 * square(lv) ./ y);
+x = jet(X, -((Tl .* lambda.a - T.a) ./ Tx), -((Tl .* lambda.b - T.b) ./ Tx));
+L = jet(lv, lambda.a, lambda.b);
+Y = sqrt(interval(1) - square(L) * (interval(1) - square(x)));
+gamma = sqrt(s * interval(mu * 0.5 * (1 - 1e-15), mu * 0.5 * (1 + 1e-15)));
+rho = (n1 - n2) / chord;
+sigma = sqrt(product) * half * interval(2) / chord;
+ly = L * Y;
+vr1 = gamma * ((ly - x) - rho * (ly + x)) / n1;
+vr2 = -(gamma * ((ly - x) + rho * (ly + x)) / n2);
+vt = gamma * sigma * (Y + L * x);
+vt1 = vt / n1;
+vt2 = vt / n2;
+nh = {h{1} * signum / size_h, h{2} * signum / size_h, h{3} * signum / size_h};
+r.out = excess(vr1, vt1, R1, n1, nh, V1, crossing | state > 1);
+r.in = excess(vr2, vt2, R2, n2, nh, V2, crossing | state > 1);
+state(state == 1 & crossing) = 2;
+if any(~isfinite(zero.lo))
+    error('enclose:input', 'Invalid dates.');
+end
+end
+
+function w = excess(vr, vt, R, n, h, V, free)
+u = {R{1} / n, R{2} / n, R{3} / n};
+t = {h{2} * u{3} - h{3} * u{2}, h{3} * u{1} - h{1} * u{3}, h{1} * u{2} - h{2} * u{1}};
+w = cell(1, 4);
+for k = 1:3
+    w{k} = vr * u{k} + vt * t{k} - V{k};
+end
+w{4} = sqrt(square(w{1}) + square(w{2}) + square(w{3}));
+along = V{1}.v .* u{1}.v + V{2}.v .* u{2}.v + V{3}.v .* u{3}.v;
+total = square(V{1}.v) + square(V{2}.v) + square(V{3}.v);
+across = sqrt(meet(total - square(along), interval(zeros(size(total.lo)), inf(size(total.lo)))));
+radial = square(vr.v - along);
+gap = vt.v - across;
+least = square(gap);
+most = square(vt.v + across);
+low = sqrt(radial + least);
+high = sqrt(radial + most);
+w{4}.v.lo(free) = low.lo(free);
+w{4}.v.hi(free) = high.hi(free);
+other = ~free;
+w{4}.v.lo(other) = max(w{4}.v.lo(other), low.lo(other));
+w{4}.v.hi(other) = min(w{4}.v.hi(other), high.hi(other));
+for k = 1:3
+    w{k}.v.lo(free) = -w{4}.v.hi(free);
+    w{k}.v.hi(free) = w{4}.v.hi(free);
+end
+end

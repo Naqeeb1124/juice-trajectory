@@ -9,6 +9,7 @@ f = derivative(t, y, center, options, partials);
 direction = sign(t1 - t0);
 h = initial_step(t, y, f, center, t1, direction);
 steps = 0;
+attempts = 0;
 event_t = NaN;
 event_y = zeros(n, 1);
 scale_floor = zeros(n, 1);
@@ -22,7 +23,8 @@ for i = 1:n
     end
 end
 g0 = event_function(t, y, center, event_body);
-while (t1 - t) * direction > 0 && steps < 200000
+while (t1 - t) * direction > 0 && attempts < 20000
+    attempts = attempts + 1;
     if abs(h) > abs(t1 - t)
         h = t1 - t;
     end
@@ -61,6 +63,10 @@ while (t1 - t) * direction > 0 && steps < 200000
         err = 0;
     else
         err = abs(h) * e5 / sqrt((e5 + 0.01 * e3) * 6);
+    end
+    if isnan(err)
+        y = nan(n, 1);
+        break
     end
     if err < 1
         steps = steps + 1;
