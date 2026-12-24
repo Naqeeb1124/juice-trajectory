@@ -16,6 +16,14 @@ targets.match_next_leg = {0, 0, 0, zeros(3, 1), true, 0, 0, 0, 0, 0, 0};
 targets.lunar_earth_assist = {zeros(3, 1), 0, 0, 0};
 targets.propagate_nbody = {0, s(0, [48 1], [1 0]), 0, 0, zeros(1, 4), 0, 0, 0};
 targets.nbody_acceleration = {0, zeros(3, 1), zeros(3, 1), 0, zeros(1, 4), true};
+flight_file = fullfile(root, 'results', 'reference_fixed.mat');
+if isfile(flight_file)
+    flight = coder.Constant(make_flight_plan());
+    targets.guidance_step = {0, zeros(10, 1), 0, 0, flight};
+    targets.navigation_step = {0, zeros(2, 1), 0, true, zeros(3, 10), zeros(3, 10), zeros(10, 1), zeros(10), 0, 0, 0, zeros(3, 1), true, flight};
+    targets.tracking_step = {0, zeros(6, 1), zeros(3, 10), zeros(3, 10), true, false, zeros(2, 1), 0, flight};
+    targets.all_bodies = {0};
+end
 if nargin < 1
     which = fieldnames(targets);
 end
