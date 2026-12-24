@@ -5,7 +5,7 @@ end
 function test_only_validation_reads_the_spacecraft_ephemeris(t)
 root = fileparts(fileparts(mfilename('fullpath')));
 files = dir(fullfile(root, '**', '*.m'));
-words = {['juice' '_orb'], ['juice' '_crema'], ['''-' '28'''], ['JUICE' '_'], ['.o' 'em']};
+words = {['juice' '_orb'], ['juice' '_cog'], ['juice' '_*'], ['juice' '_crema'], ['''-' '28'''], ['.o' 'em']};
 for k = 1:numel(files)
     folder = files(k).folder;
     if contains(folder, [filesep 'validation']) || contains(folder, [filesep 'build'])

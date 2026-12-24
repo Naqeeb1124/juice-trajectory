@@ -1,7 +1,7 @@
 function r = summarise_flight(out, flight)
-r.record = out.six_hour_record;
-r.flyby = out.flyby_record;
-r.burns = out.manoeuvre_record;
+r.record = rows_in_time(out.six_hour_record, 24);
+r.flyby = rows_in_time(out.flyby_record, 11);
+r.burns = rows_in_time(out.manoeuvre_record, 12);
 r.total_dv = r.record(end, 8);
 bodies = [3 4 5 7];
 targets = [flight.target_body(1) 4 flight.target_body(2:end)];
@@ -29,6 +29,15 @@ for k = 1:numel(targets)
         b = bplane_target(y, flight.mu(targets(k)));
         r.encounter(k).bplane_error = b - flight.target_bplane(:, index(k)) + [0; 0; t(j) - times(k)];
     end
+end
+end
+
+function a = rows_in_time(a, width)
+if ndims(a) == 3
+    a = reshape(a, size(a, 1) * size(a, 2), []).';
+end
+if size(a, 2) ~= width
+    a = a.';
 end
 end
 
