@@ -3,8 +3,8 @@ radius = 1e-3;
 r.proved = false;
 for attempt = 1:12
     y = t(2:4).';
-    Y = interval(y - radius, y + radius);
-    [F, ~, value] = matching(p, t, interval(y), revs);
+    Y = enclosure(y - radius, y + radius);
+    [F, ~, value] = matching(p, t, enclosure(y), revs);
     [~, J, wide] = matching(p, t, Y, revs);
     M = zeros(3);
     for a = 1:3
@@ -16,16 +16,16 @@ for attempt = 1:12
     inside = true;
     K = cell(1, 3);
     for a = 1:3
-        s = interval(0);
+        s = enclosure(0);
         for b = 1:3
-            s = s - interval(C(a, b)) * F{b};
+            s = s - enclosure(C(a, b)) * F{b};
         end
         for b = 1:3
-            g = interval(double(a == b));
+            g = enclosure(double(a == b));
             for c = 1:3
-                g = g - interval(C(a, c)) * J{c, b};
+                g = g - enclosure(C(a, c)) * J{c, b};
             end
-            s = s + g * interval(-radius, radius);
+            s = s + g * enclosure(-radius, radius);
         end
         K{a} = s;
         inside = inside && s.lo > -radius && s.hi < radius;
@@ -43,8 +43,8 @@ r.value = value.cost;
 end
 
 function [F, J, q] = matching(p, t, Y, revs)
-T = {interval(t(1)), pick(Y, 1), pick(Y, 2), pick(Y, 3), interval(t(5))};
-z = interval(0);
+T = {enclosure(t(1)), pick(Y, 1), pick(Y, 2), pick(Y, 3), enclosure(t(5))};
+z = enclosure(0);
 J = {z, z, z; z, z, z; z, z, z};
 for k = 1:4
     e{k} = enclose_leg(p.bodies(k), p.bodies(k + 1), T{k}, T{k + 1}, revs(k, 1), revs(k, 2));
@@ -63,10 +63,10 @@ for a = 1:3
     u = e{a}.in;
     w = e{a + 1}.out;
     c = (u{1} .* w{1} + u{2} .* w{2} + u{3} .* w{3}) / (u{4} .* w{4});
-    s = interval(1) / (interval(1) + interval(p.periapsis(a + 1)) * square(u{4}) / interval(p.mu(a + 1)));
-    limit = interval(1) - 2 * square(s);
+    s = enclosure(1) / (enclosure(1) + enclosure(p.periapsis(a + 1)) * square(u{4}) / enclosure(p.mu(a + 1)));
+    limit = enclosure(1) - 2 * square(s);
     q.bend = q.bend && c.lo > limit.hi;
 end
-g = sqrt(square(e{4}.in{4}) + interval(2 * p.mu(5)) / interval(p.jupiter_periapsis));
-q.cost = interval(p.leverage) * e{1}.out{4} + g;
+g = sqrt(square(e{4}.in{4}) + enclosure(2 * p.mu(5)) / enclosure(p.jupiter_periapsis));
+q.cost = enclosure(p.leverage) * e{1}.out{4} + g;
 end

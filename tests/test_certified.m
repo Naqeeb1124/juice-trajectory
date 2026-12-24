@@ -11,8 +11,8 @@ function test_interval_operations_contain_exact_values(t)
 rng(4);
 a = randn(500, 1);
 b = randn(500, 1) + 3;
-x = interval(a, a + rand(500, 1));
-y = interval(b, b + rand(500, 1));
+x = enclosure(a, a + rand(500, 1));
+y = enclosure(b, b + rand(500, 1));
 u = x.lo + rand(500, 1) .* width(x);
 v = y.lo + rand(500, 1) .* width(y);
 pairs = {x + y, u + v; x - y, u - v; x .* y, u .* v; x ./ (square(y) + 1), u ./ (v.^2 + 1); square(x), u.^2; atan(x), atan(u); sqrt(square(y)), abs(v)};
@@ -31,7 +31,7 @@ for k = 1:4
     h = 0.3 * day;
     a = cspice_str2et(cases{k, 3}) + 40 * day * (rand(n, 1) - 0.5);
     b = cspice_str2et(cases{k, 4}) + 40 * day * (rand(n, 1) - 0.5);
-    r = enclose_leg(cases{k, 1}, cases{k, 2}, interval(a, a + h), interval(b, b + h), cases{k, 5}, cases{k, 6});
+    r = enclose_leg(cases{k, 1}, cases{k, 2}, enclosure(a, a + h), enclosure(b, b + h), cases{k, 5}, cases{k, 6});
     for i = 1:n
         x = a(i) + rand * h;
         y = b(i) + rand * h;
@@ -58,7 +58,7 @@ b = cspice_str2et('2025-09-01T00:00:00') + 60 * day * (rand(n, 1) - 0.5);
 for branch = 1:2
     pieces = cell(1, 12);
     for g = 1:12
-        pieces{g} = enclose_leg(4, 3, interval(a, a + h), interval(b, b + h), 1, branch, [g 12]);
+        pieces{g} = enclose_leg(4, 3, enclosure(a, a + h), enclosure(b, b + h), 1, branch, [g 12]);
     end
     for i = 1:n
         x = a(i) + rand * h;

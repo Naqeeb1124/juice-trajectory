@@ -1,14 +1,14 @@
-classdef interval
+classdef enclosure
     properties
         lo
         hi
     end
     methods
-        function s = interval(a, b)
+        function s = enclosure(a, b)
             if nargin == 0
                 s.lo = [];
                 s.hi = [];
-            elseif isa(a, 'interval')
+            elseif isa(a, 'enclosure')
                 s = a;
             else
                 if nargin == 1
@@ -19,21 +19,21 @@ classdef interval
             end
         end
         function r = plus(a, b)
-            a = interval(a);
-            b = interval(b);
+            a = enclosure(a);
+            b = enclosure(b);
             r = outward(a.lo + b.lo, a.hi + b.hi);
         end
         function r = minus(a, b)
-            a = interval(a);
-            b = interval(b);
+            a = enclosure(a);
+            b = enclosure(b);
             r = outward(a.lo - b.hi, a.hi - b.lo);
         end
         function r = uminus(a)
-            r = interval(-a.hi, -a.lo);
+            r = enclosure(-a.hi, -a.lo);
         end
         function r = times(a, b)
-            a = interval(a);
-            b = interval(b);
+            a = enclosure(a);
+            b = enclosure(b);
             p = a.lo .* b.lo;
             q = a.lo .* b.hi;
             s = a.hi .* b.lo;
@@ -44,7 +44,7 @@ classdef interval
             r = times(a, b);
         end
         function r = rdivide(a, b)
-            b = interval(b);
+            b = enclosure(b);
             i = outward(1 ./ b.hi, 1 ./ b.lo);
             bad = b.lo <= 0 & b.hi >= 0;
             i.lo(bad) = -Inf;
@@ -68,13 +68,13 @@ classdef interval
         function r = atan(a)
             p = atan_point(a.lo);
             q = atan_point(a.hi);
-            r = interval(p.lo, q.hi);
+            r = enclosure(p.lo, q.hi);
         end
         function r = meet(a, b)
-            r = interval(max(a.lo, b.lo), min(a.hi, b.hi));
+            r = enclosure(max(a.lo, b.lo), min(a.hi, b.hi));
         end
         function r = pick(a, k)
-            r = interval(a.lo(k), a.hi(k));
+            r = enclosure(a.lo(k), a.hi(k));
         end
         function c = has_zero(a)
             c = a.lo <= 0 & a.hi >= 0;
@@ -88,20 +88,20 @@ end
 function r = outward(lo, hi)
 lo(isnan(lo)) = -Inf;
 hi(isnan(hi)) = Inf;
-r = interval(lo - eps * abs(lo) - realmin, hi + eps * abs(hi) + realmin);
+r = enclosure(lo - eps * abs(lo) - realmin, hi + eps * abs(hi) + realmin);
 end
 
 function r = atan_point(x)
-y = interval(x);
+y = enclosure(x);
 for k = 1:3
     y = y ./ (sqrt(square(y) + 1) + 1);
 end
 z = square(y);
-s = interval(zeros(size(x)));
+s = enclosure(zeros(size(x)));
 for k = 12:-1:0
-    s = interval((-1)^k) ./ interval(2 * k + 1) + z .* s;
+    s = enclosure((-1)^k) ./ enclosure(2 * k + 1) + z .* s;
 end
 r = y .* s;
 rest = 0.21^27 / 27;
-r = 8 * interval(r.lo - rest, r.hi + rest);
+r = 8 * enclosure(r.lo - rest, r.hi + rest);
 end

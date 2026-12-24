@@ -17,8 +17,8 @@ while true
         cost{k} = zeros(size(cells{k}, 1), 1);
     end
     cost{1} = p.leverage * data{1}.vo(:, 1);
-    v = interval(data{4}.vi(:, 1), data{4}.vi(:, 2));
-    s = sqrt(square(v) + interval(2 * p.mu(5)) / interval(p.jupiter_periapsis));
+    v = enclosure(data{4}.vi(:, 1), data{4}.vi(:, 2));
+    s = sqrt(square(v) + enclosure(2 * p.mu(5)) / enclosure(p.jupiter_periapsis));
     cost{4} = s.lo;
     F = cell(1, nl);
     B = cell(1, nl);
@@ -81,7 +81,7 @@ parfor (q = 1:m, p.workers)
             continue
         end
         [w, state] = rows_of(p, k, s, h, legs(b, :), [1 1]);
-        fold = state == 2 | (state == 1 & w(:, 9) - w(:, 8) > p.slice_width);
+        fold = state == 2 | (state == 1 & h <= p.slice_from * p.day & w(:, 9) - w(:, 8) > p.slice_width);
         whole = w(fold, :);
         R{b} = w(~fold, :);
         C{b} = s(~fold, :);
@@ -115,8 +115,8 @@ end
 function [w, state] = rows_of(p, k, s, h, leg, slice)
 a = h * p.scale(k);
 b = h * p.scale(k + 1);
-t1 = interval(p.start(k) + s(:, 1) * a, p.start(k) + (s(:, 1) + 1) * a);
-t2 = interval(p.start(k + 1) + s(:, 2) * b, p.start(k + 1) + (s(:, 2) + 1) * b);
+t1 = enclosure(p.start(k) + s(:, 1) * a, p.start(k) + (s(:, 1) + 1) * a);
+t2 = enclosure(p.start(k + 1) + s(:, 2) * b, p.start(k + 1) + (s(:, 2) + 1) * b);
 r = enclose_leg(p.bodies(k), p.bodies(k + 1), t1, t2, leg(1), leg(2), slice);
 state = r.state;
 w = zeros(size(s, 1), 17);

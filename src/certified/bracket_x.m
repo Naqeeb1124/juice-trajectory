@@ -7,8 +7,8 @@ hi = top * ones(n, 1);
 if N > 0
     [m, w] = minimum_x(L.hi, N);
     [m2, w2] = minimum_x(L.lo, N);
-    lower = time_interval(interval(m - w, m + w), interval(L.hi), N);
-    upper = time_interval(interval(m2), interval(L.lo), N);
+    lower = time_interval(enclosure(m - w, m + w), enclosure(L.hi), N);
+    upper = time_interval(enclosure(m2), enclosure(L.lo), N);
     state(T.hi < lower.lo) = 0;
     straddle = state == 1 & ~(T.lo > upper.hi);
     state(straddle) = 2;
@@ -35,13 +35,13 @@ for k = 1:12
     p = max(a - d, -0.99999);
     q = min(c + d, 0.99);
     if increasing
-        tl = time_interval(interval(p), interval(L.lo), N);
-        th = time_interval(interval(q), interval(L.hi), N);
+        tl = time_interval(enclosure(p), enclosure(L.lo), N);
+        th = time_interval(enclosure(q), enclosure(L.hi), N);
         gl = tl.hi <= T.lo;
         gh = th.lo >= T.hi;
     else
-        tl = time_interval(interval(p), interval(L.hi), N);
-        th = time_interval(interval(q), interval(L.lo), N);
+        tl = time_interval(enclosure(p), enclosure(L.hi), N);
+        th = time_interval(enclosure(q), enclosure(L.lo), N);
         gl = tl.lo >= T.hi;
         gh = th.hi <= T.lo;
     end
@@ -62,7 +62,7 @@ elseif N > 0
     okh(s) = true;
 end
 state(state > 0 & ~(okl & okh)) = 3;
-X = interval(min(xlo, xhi), max(xlo, xhi));
+X = enclosure(min(xlo, xhi), max(xlo, xhi));
 end
 
 function [m, w] = minimum_x(lambda, N)

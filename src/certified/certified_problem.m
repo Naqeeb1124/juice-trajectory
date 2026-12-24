@@ -11,6 +11,7 @@ p.jupiter_periapsis = 14 * 71492;
 p.first_step = 2;
 p.scale = [1 1 1 1 16];
 p.leverage = 0.5;
-p.slice_width = 0.04;
+p.slice_width = 0.02;
+p.slice_from = 1 / 64;
 p.day = day;
 end
