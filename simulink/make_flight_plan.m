@@ -41,6 +41,7 @@ for i = 1:n
     end
     if i < n
         slots(end + 1, :) = [flight.target_time(i) + 7 * day + (i == 1) * day, i + 1, 5];
+        slots(end + 1, :) = [flight.target_time(i) + 21 * day + (i == 1) * day, i + 1, 6];
     end
     if i == 1
         slots(end + 1, :) = [cspice_str2et('2025-01-01T00:00:00'), 2, 5];

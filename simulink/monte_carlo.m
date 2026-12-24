@@ -4,7 +4,10 @@ load_kernels();
 start_pool();
 flight = make_flight_plan();
 parfevalOnAll(@prepare_worker, 0, root);
-results = cell(1, runs);
+folder = fullfile(root, 'build', name);
+if ~isfolder(folder)
+    mkdir(folder);
+end
 tic;
 parfor k = 1:runs
     rng(5000 + first_seed + k);
@@ -17,12 +20,11 @@ parfor k = 1:runs
         r = run_flight(s);
         r = rmfield(r, {'flyby'});
         r.record = single(r.record(1:20:end, :));
-        results{k} = r;
     catch e
-        results{k} = e.message;
+        r = e.message;
     end
+    save_flight(fullfile(folder, sprintf('flight_%03d.mat', first_seed + k)), r);
 end
-save(fullfile(root, 'build', [name '.mat']), 'results');
 fprintf('%d flights in %.0f s\n', runs, toc);
 monte_carlo_summary(name);
 end
@@ -34,4 +36,8 @@ load_kernels();
 folder = tempname;
 mkdir(folder);
 Simulink.fileGenControl('set', 'CacheFolder', folder, 'CodeGenFolder', folder);
+end
+
+function save_flight(file, r)
+save(file, 'r');
 end

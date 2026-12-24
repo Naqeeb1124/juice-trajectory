@@ -1,6 +1,11 @@
 function monte_carlo_summary(name)
 root = fileparts(fileparts(mfilename('fullpath')));
-S = load(fullfile(root, 'build', [name '.mat']));
+files = dir(fullfile(root, 'build', name, 'flight_*.mat'));
+S.results = cell(1, numel(files));
+for k = 1:numel(files)
+    q = load(fullfile(files(k).folder, files(k).name));
+    S.results{k} = q.r;
+end
 flight = make_flight_plan();
 good = cellfun(@isstruct, S.results);
 R = [S.results{good}];
@@ -18,7 +23,7 @@ perigee = arrayfun(@(r) r.encounter(2).altitude, R);
 fprintf('  Earth 2024 perigee altitude mean %.1f km, standard deviation %.1f km, lowest %.1f km\n', mean(perigee), std(perigee), min(perigee));
 size_of = @(r) accumarray(r.burns(:, 2), 1e3 * vecnorm(r.burns(:, 3:5), 2, 2), [numel(flight.slot_time) 1]);
 D = cell2mat(arrayfun(size_of, R, 'UniformOutput', false));
-labels = {'launch correction', 'main burn', 'main burn clean-up', 'targeting', 'flyby clean-up'};
+labels = {'launch correction', 'main burn', 'main burn clean-up', 'targeting', 'flyby clean-up', 'flyby trim'};
 for k = 1:numel(flight.slot_time)
     fprintf('  slot %2d %s %-20s mean %8.3f std %7.3f 99 percent %8.3f m/s\n', k, cspice_et2utc(flight.slot_time(k), 'C', 0), labels{flight.slot_kind(k)}, mean(D(k, :)), std(D(k, :)), prctile(D(k, :), 99));
 end
