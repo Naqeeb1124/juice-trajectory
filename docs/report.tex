@@ -112,11 +112,38 @@ GMAT, Venus flyby (10 d) & 0.36 km\\
 GMAT, Venus to Earth (391 d) & 0.57 km\\
 GMAT, Earth to Earth (840 d) & 0.48 km\\
 GMAT, Earth to Jupiter (880 d) & 28.6 km\\
+TudatPy, cruise (90 d) & 0.03 m, transition matrix $3\times10^{-13}$ (relative)\\
+TudatPy, Venus flyby (12 d) & 26 m\\
+TudatPy, Moon and Earth flybys, 6 days after the Moon & 77 m\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-GMAT needs ICRF axes for these comparisons. Its MJ2000 axes differ from the SPICE axes by the frame bias of 23 milliarcseconds. GMAT also gives results 33 km apart for the Venus flyby when integrated about the Sun and about Venus. The value above uses Venus as centre. One Sun-centred GMAT arc through both the Moon and the Earth differed by 1550 km. I did not repeat it with a planet centre, so this arc is not confirmed.
+GMAT needs ICRF axes for these comparisons. Its MJ2000 axes differ from the SPICE axes by the frame bias of 23 milliarcseconds. GMAT also gives results 33 km apart for the Venus flyby when integrated about the Sun and about Venus. The value above uses Venus as centre. 
+
+\textbf{The arc through the Moon and the Earth.} A Sun-centred GMAT arc from the burn to six days after the Moon differed by 1550 km. I split this number. GMAT starts the encounter with a difference of 0.72 km from the 275 days before it. My own propagator turns this start difference into 1010 km, because the two flybys magnify it 1400 times. My run contained the oblateness of the Earth and the GMAT run did not. With the same start and without oblateness 72 km remain. With the Earth as centre, GMAT differs by 0.13 km half a day after the Moon and by 17 km after six days. TudatPy, with the Sun as centre and all force terms, differs by 77 m after six days. So the propagator is confirmed on this arc.
+
+An Earth-centred run in GMAT or TudatPy differs from mine by a constant acceleration of $1.7\times10^{-13}$ km/s$^2$. This is the relativistic acceleration of the Earth towards the Sun. My equations subtract it from the motion of the centre, because DE440 contains it.
+
+\subsection{The navigation filter against TudatPy}
+
+TudatPy \cite{TU} has its own force models, light time, station rotation, partial derivatives and batch least squares. It simulated the measurements on four arcs. Both programs then used the same noise, the same start error and the same a priori covariance. TudatPy observations include light time and mine do not, so the noise was added to each model separately. Process noise was off, because batch least squares has none.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Arc & observations & $\sigma$ position (km) & estimates differ by (km) & $\sigma$ mine / TudatPy\\
+\midrule
+Cruise, 90 d, one station & 1636 & 12.8 & 0.006 & 1.000 to 1.001\\
+Venus approach with a burn, 27 d & 1635 & 18.9 & 0.023 & 1.000 to 1.001\\
+Venus flyby, 12 d & 744 & 6.1 & 0.032 & 1.003 to 1.012\\
+Earth flyby, 10 d & 661 & 1.5 & 0.002 & 0.995 to 1.000\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The check found two errors in my tracking model. The station velocity used a rounded rotation rate, while the station position used the exact one. The difference of 0.0075 mm/s repeats every day and moved the cruise estimate by 5.4 km. The filter also counted 24 range points per day behind one daily bias. A campaign day has up to 72, so the range error was 1.3 times the predicted one. Both are corrected, and all flights in this report use the corrected model. With process noise on, 96 random runs gave a mean squared error of 6.0 in cruise and 6.5 in a campaign before the second correction. Seven estimated values should give 7.
 
 \section{Results of the flight}
 
@@ -172,11 +199,15 @@ An earlier version of the guidance had no limit on the aim point. Its values are
 
 The box has 96 days for each of the first three dates, 72 days for the fourth and 448 days for the arrival. It starts on 6 July 2024, 18 July 2025, 15 August 2026, 16 December 2028 and 3 January 2031. It excludes exact two-year Earth resonances, where Lambert's problem is singular.
 
-The best solution has dates 22 August 2024, 31 August 2025, 29 September 2026, 19 January 2029 and 20 September 2031. The Krawczyk test proves that an exact solution exists within \certRadius{} s of the numerical dates. Its cost is at most \certUpper{} km/s. The branch and bound proves that no trajectory in the box costs less than \certLower{} km/s. So no better solution can improve on the best one by more than \certGap{} m/s. The smallest cells are \certCell{} days wide. A separate scan of the whole box with steps of 0.4 to 1.5 days, which is not a proof, found no better route. Its best result is 5.4 m/s above the certified solution. The scan includes Jupiter transfers near 180 degrees, where the departure speed changes by several km/s within four days. The first search used steps of six days there and could have missed them.
+The best solution has dates 22 August 2024, 31 August 2025, 29 September 2026, 19 January 2029 and 20 September 2031. The Krawczyk test proves that an exact solution exists within \certRadius{} s of the numerical dates. Its cost is at most \certUpper{} km/s. The branch and bound proves that no trajectory in the box costs less than \certLower{} km/s. So no better solution can improve on the best one by more than \certGap{} m/s. The smallest cells are \certCell{} days wide. A separate scan of the whole box with steps of 0.4 to 1.5 days, which is not a proof, found no better route. Its best result is 5.4 m/s above the certified solution.
+
+\textbf{How the gap closed.} My first version stopped at a gap of 128 m/s, however small the cells were. The cause was one family of cells: transfers from Earth to Jupiter near 180 degrees, with departure at the end of December 2028. The bound let the orbit plane differ between departure and arrival. The slices of the orbit plane remove this freedom. They also show why this family cannot work. It needs a turn of 66 to 110 degrees at the last Earth flyby, and the limit at 300 km altitude is 41 degrees.
+
+\textbf{Tests of the proof.} A proof that deletes too much would also give a small gap. I made two tests. First, I repeated the search with a cost limit 60 m/s above the best solution. All 31 routes of the independent scan below that limit survived. None of them is near 180 degrees. Second, I built 37 matched routes with transfer angles between 179.8 and 180 degrees and tilts between 9 and 50 degrees. They need a fictitious Earth radius of 100 km to turn enough, and the bound used the same radius. In a small box around each route the lower bound never exceeded the cost of the route.
 
 \begin{center}\includegraphics[width=0.62\textwidth]{certified}\\ \small The proved gap falls as the cells shrink.\end{center}
 
-Limits of this proof: it holds for the patched-conic model, the ballistic part from Earth to Jupiter, the stated box and the leverage model of the first leg. It relies on IEEE arithmetic, on the known fact that the flight time has one minimum for each revolution count, and on my code. Coffee's thesis (MIT, 2015) introduced interval step bounds with a shortest-path search. I found no earlier certificate for a chain of three unpowered planetary flybys with real planet positions, but I did not read the whole field.
+Limits of this proof: it holds for the patched-conic model, the ballistic part from Earth to Jupiter, the stated box and the leverage model of the first leg. It relies on IEEE arithmetic, on the known fact that the flight time has one minimum for each revolution count, and on my code. The first Earth leg with its burn and the Moon are outside it. Coffee's thesis (MIT, 2015) introduced interval step bounds with a shortest-path search. I found no earlier certificate for a chain of three unpowered planetary flybys with real planet positions, but I did not read the whole field.
 
 \section{Comparison with the flown trajectory}
 
@@ -216,7 +247,23 @@ This flight uses \closedTotal{} m/s in total, against 197.5 and 10.5 m/s for the
 
 \begin{center}\includegraphics[width=0.85\textwidth]{validation}\end{center}
 
-\textbf{Why the designs differ.} The objective here prices arrival speed with one capture orbit. ESA optimised the arrival together with the tour of the moons. This is the likely reason why the arrival differs by three to four weeks and the last flybys by about a day. I did not test it by adding the tour. The altitude at Earth in 2024 differs together with the lunar passage time. I did not isolate its cause.
+\textbf{Why the FIXED design arrives late.} ESA chose the arrival for the tour of the moons. The first Ganymede flyby is on 21 July 2031, shortly before the capture burn, and dates closer to Jupiter's equinox lengthen the eclipses \cite{B24}. My objective contains only the cruise burn and the capture burn. I moved the arrival date in steps of four days and solved the whole design again each time.
+
+\begin{center}\includegraphics[width=0.72\textwidth]{arrival}\\ \small Cost of the FIXED design for other arrival dates.\end{center}
+
+The cost is almost flat. An arrival on 21 July 2031 costs \arrivalExtra{} m/s more than the best date, out of 1655 m/s. The table shows what this one date does to the other dates.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+ & FIXED & FIXED with arrival on 21 July 2031 & flown\\
+\midrule
+\arrivalRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+The flyby errors fall from up to \arrivalBefore{} hours to at most \arrivalAfter{} hours. So the date errors of FIXED come from one choice that ESA made for the tour. They do not come from the force model. This test uses the flown arrival date, so it belongs to the validation. The FIXED design is not changed. The altitude at Earth in 2024 differs together with the lunar passage time. I did not isolate its cause.
 
 \textbf{Force model alone.} Starting from flown states, the drift between burns is 200 km to 13,500 km over 100 to 470 days with the design value of solar pressure. The residual acceleration shows an effective area to mass of 0.008 m$^2$/kg until September 2025, against 0.0186 in the design. ESA reports that the arrays were tilted by 70 degrees in the inner cruise \cite{S25}. With the measured value the drift falls to between 6 and 640 km in eight of ten arcs and below 3000 km in the other two. The design value was not changed, because that would tune the model to the validation data.
 
@@ -229,8 +276,8 @@ This flight uses \closedTotal{} m/s in total, against 197.5 and 10.5 m/s for the
 \item The tracking model ignores light time, media and station errors. Truth and filter share the same dynamics apart from solar pressure and wheel noise.
 \item The launch injection error, the width of the declination window, the smallest correction of 5 mm/s and the share of the published spread that the guidance may use are assumptions.
 \item The solar-pressure model uses a constant area. The published array tilt would improve it.
-\item The arrival is priced with a fixed capture orbit. The Ganymede flyby before insertion and the tour are not modelled.
-\item Two source papers were not available: AAS 23-204 and IAC-14-C1.9.12.
+\item The arrival is priced with a fixed capture orbit. The Ganymede flyby before insertion and the tour are not modelled. This moves the arrival by four weeks.
+\item Two source papers exist only as citations in Google Scholar: AAS 23-204 and IAC-14-C1.9.12. I have not read them.
 \item The sequence search covers eleven sequences and a launch in 2023. A different sequence outside this list is not excluded.
 \end{itemize}
 
@@ -244,6 +291,7 @@ This flight uses \closedTotal{} m/s in total, against 197.5 and 10.5 m/s for the
 \bibitem{GO90} R. H. Gooding. A procedure for the solution of Lambert's orbital boundary-value problem. Celestial Mechanics and Dynamical Astronomy, 1990. doi:10.1007/BF00049511
 \bibitem{IZ15} D. Izzo. Revisiting Lambert's problem. Celestial Mechanics and Dynamical Astronomy, 2014. doi:10.1007/s10569-014-9587-y
 \bibitem{LH68} P. M. Lion, M. Handelsman. Primer vector on fixed-time impulsive trajectories. AIAA Journal, 1968. doi:10.2514/3.4452
+\bibitem{TU} Tudat development team. TudatPy 1.1.0, Delft University of Technology. https://docs.tudat.space
 \bibitem{PA21} R. S. Park et al. The JPL Planetary and Lunar Ephemerides DE440 and DE441. The Astronomical Journal, 2021. doi:10.3847/1538-3881/abd414
 \end{thebibliography}
 \end{document}

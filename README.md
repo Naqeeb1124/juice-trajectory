@@ -24,9 +24,11 @@ The full derivations, results and limits are in [docs/report.pdf](docs/report.pd
 - In 120 random flights with all errors, every flight reaches Jupiter. Corrections cost 29.5 m/s on average and 56.6 m/s at 99 percent.
 - At every flyby the 99 percent altitude spread is inside ESA's published radial accuracy: 6.8 km at the Moon against 8.1 km. The time of closest approach varies much more than in ESA's analysis.
 - Without corrections, a launch error of 1 m/s per axis misses the Moon by 287,000 km and Jupiter by 630 million km.
-- An interval search proves that no route in a stated box of dates improves on the best patched-conic solution by more than 128 m/s.
+- An interval search proves that no route in a stated box of dates improves on the best patched-conic solution by more than 0.13 m/s.
 
-A replay of one flight is in [results/juice_flight_replay.mp4](results/juice_flight_replay.mp4).
+- The FIXED design reaches Jupiter four weeks after JUICE. ESA chose 21 July 2031 for the tour of the moons, which is not in my objective. With that arrival date the design costs 7 m/s more, and every flyby falls within 1.3 hours of the flown one.
+
+A replay of one flight is in [results/juice_flight_replay.mp4](results/juice_flight_replay.mp4). `fly_live` flies the model with a live 3D view.
 
 ## What was derived, assumed and only used for checking
 
@@ -62,6 +64,7 @@ A replay of one flight is in [results/juice_flight_replay.mp4](results/juice_fli
 
 - pykep: Lambert arcs, flybys and totals of the search
 - GMAT: n-body arcs with the same force terms
+- TudatPy: n-body arcs, the tracking model and the navigation filter
 - CasADi with IPOPT: a second optimiser for the final trajectories
 - JUICE spacecraft kernel: comparison of the designs and the Simulink flights with the flown trajectory
 

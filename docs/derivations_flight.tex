@@ -120,6 +120,24 @@ If a cell contains a change of plane at 180 degrees, the direction is unknown. T
 |\mathbf v_\infty|^2\ge(v_r-\mathbf V\cdot\hat{\mathbf r})^2+\left(v_t-|\mathbf V_\perp|\right)^2 .
 \end{equation}
 
+\textbf{Slices of the orbit plane.} This bound treats the plane at departure and the plane at arrival as independent. Near 180 degrees that is far too loose, and smaller cells do not help. Both ends share one unit normal $\mathbf n$ with
+\begin{equation}
+\mathbf n\cdot\hat{\mathbf r}_1=0,\qquad \mathbf n\cdot\hat{\mathbf r}_2=0,\qquad n_z\ge0 .
+\end{equation}
+Every leg has the Earth at one end. Let $\hat{\mathbf r}_E$ be the interval of its direction, $\mathbf c=(a,b,0)/\sqrt{a^2+b^2}$ a fixed horizontal vector close to it, $\mathbf p=(-b,a,0)/\sqrt{a^2+b^2}$ and $\mathbf q=(0,0,1)$. These three vectors are orthonormal. Write $\mathbf n=\alpha\mathbf c+\rho(\sin\theta\,\mathbf p+\cos\theta\,\mathbf q)$ with $\rho=\sqrt{1-\alpha^2}$. From $\mathbf n\cdot\hat{\mathbf r}_E=0$,
+\begin{equation}
+|\alpha|=|\mathbf n\cdot\mathbf c|=|\mathbf n\cdot(\mathbf c-\hat{\mathbf r}_E)|\le|\mathbf c-\hat{\mathbf r}_E|=\varepsilon,\qquad \sqrt{1-\varepsilon^2}\le\rho\le1 .
+\end{equation}
+The tilt $\theta$ lies in $[-\tfrac{\pi}{2},\tfrac{\pi}{2}]$ because $n_z\ge0$. With $\tau=\tan(\theta/2)\in[-1,1]$,
+\begin{equation}
+\sin\theta=\frac{2\tau}{1+\tau^2},\qquad \cos\theta=\frac{2}{1+\tau^2}-1 .
+\end{equation}
+The sine grows with $\tau$ on $[-1,1]$ and the cosine depends on $\tau^2$ only once, so both have tight intervals without trigonometric functions. I cut $[-1,1]$ into slices. For each slice
+\begin{equation}
+\mathbf v_{\infty,i}=v_{r,i}\hat{\mathbf r}_i+v_{t,i}\,(\mathbf n\times\hat{\mathbf r}_i)-\mathbf V_i,\qquad i=1,2,
+\end{equation}
+uses the same interval of $\mathbf n$ at both ends. A slice is deleted if $\mathbf n\cdot\hat{\mathbf r}_i$ cannot be zero or if $\mathbf n$ misses the interval of $\mathbf r_1\times\mathbf r_2$. The slices cover all planes, so the bound stays rigorous. They are used for cells at a change of plane and for cells with an uncertain normal.
+
 \subsection{Lower bound by dynamic programming}
 
 Leg $k$ depends only on $(t_k,t_{k+1})$. Let $c_k(i,j)$ be a lower bound of its cost on cell $(i,j)$, zero for the middle legs. Two cells $(i,j)$ of leg $k-1$ and $(j,l)$ of leg $k$ are compatible if their V-infinity intervals overlap and the bend is not proved impossible. Define
