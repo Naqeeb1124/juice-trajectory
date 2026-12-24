@@ -36,6 +36,11 @@ for word = {'fmincon', 'casadi', 'MultiStart', 'cspice', 'optimize_match', 'mult
 end
 end
 
+function test_live_view_is_off_by_default(t)
+verifyEqual(t, default_flight_settings().live_view, 0);
+verifyEqual(t, getSimulinkBlockHandle('juice_flight/Displays/Live Three Dimensional View') > 0, true);
+end
+
 function test_flight_without_errors_follows_the_propagator(t)
 r = short_flight(default_flight_settings(), 300);
 d = arc_differences(r, t.TestData.flight);

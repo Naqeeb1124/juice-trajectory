@@ -28,7 +28,19 @@ add_block('simulink/Ports & Subsystems/Enable', [q '/Enable']);
 block_inputs(q, {'elapsed_time', 'slot', 'command', 'mass', 'total_dv'});
 logger(q, 'Burn Record', {'elapsed_time', 'slot', 'command', 'mass', 'total_dv'}, 'manoeuvre_record', '1200');
 block_wire(p, {'execute/1', 'Manoeuvre Recorder/Enable'; 'elapsed_time/1', 'Manoeuvre Recorder/1'; 'slot/1', 'Manoeuvre Recorder/2'; 'command/1', 'Manoeuvre Recorder/3'; 'mass/1', 'Manoeuvre Recorder/4'; 'total_dv/1', 'Manoeuvre Recorder/5'});
-for n = {'body_positions', 'relative_state', 'centre'}
+held = {'elapsed_time', 'heliocentric_state', 'body_positions', 'distance', 'total_dv'};
+for k = 1:numel(held)
+    add_block('built-in/ZeroOrderHold', [p '/Sample ' strrep(held{k}, '_', ' ')], 'SampleTime', 'flight.step');
+    add_line(p, [held{k} '/1'], ['Sample ' strrep(held{k}, '_', ' ') '/1'], 'autorouting', 'on');
+end
+block_function([p '/Live Three Dimensional View'], sprintf(['function show(elapsed_time, heliocentric_state, estimate, body_positions, distance, phase, total_dv, position_sigma, flight, settings)\n' ...
+    'coder.extrinsic(''live_view'');\npersistent last\nif isempty(last)\n    last = -1e9;\nend\nif settings.live_view > 0\n    pause_length = 4 * 86400;\n' ...
+    '    if any(distance < [5e5; 5e5; 1e5; 5e6])\n        pause_length = flight.step;\n    end\n    if elapsed_time - last >= pause_length\n        last = elapsed_time;\n' ...
+    '        live_view(elapsed_time, heliocentric_state, estimate, body_positions, distance, phase, total_dv, position_sigma, flight);\n    end\nend\nend']), {'flight', 'settings'});
+view_name = 'Live Three Dimensional View';
+block_wire(p, {'Sample elapsed time/1', [view_name '/1']; 'Sample heliocentric state/1', [view_name '/2']; 'estimate/1', [view_name '/3']; 'Sample body positions/1', [view_name '/4']; ...
+    'Sample distance/1', [view_name '/5']; 'phase/1', [view_name '/6']; 'Sample total dv/1', [view_name '/7']; 'Filter Uncertainty/1', [view_name '/8']});
+for n = {'relative_state', 'centre'}
     add_block('simulink/Sinks/Terminator', [p '/End ' strrep(n{1}, '_', ' ')]);
     add_line(p, [n{1} '/1'], ['End ' strrep(n{1}, '_', ' ') '/1']);
 end
