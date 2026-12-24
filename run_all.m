@@ -1,6 +1,6 @@
 function run_all(stages)
 if nargin < 1
-    stages = {'prepare', 'stage1', 'stage2', 'stage3', 'stage4', 'flight', 'certified', 'validation', 'figures', 'tests'};
+    stages = {'prepare', 'stage1', 'stage2', 'stage3', 'stage4', 'flight', 'certified', 'validation', 'figures', 'report', 'tests'};
 end
 root = setup_project();
 load_kernels();
@@ -18,6 +18,7 @@ for k = 1:numel(stages)
             run_design_search(100, 'design_joi_main.mat', 1, {'EVEEJ'});
             run_design_search(40, 'design_joi_others.mat', 1, {'EVVEJ', 'EVEVEJ', 'EVVEEJ', 'EVEEEJ'});
             run_design_search(50, 'design_cruise.mat', 0, {'EVEEJ', 'EVEVEJ', 'EVVEEJ'});
+            search_other_legs(4, 24);
         case 'stage3'
             run_nbody_design('night');
             run_nbody_design('day');
@@ -44,15 +45,21 @@ for k = 1:numel(stages)
         case 'validation'
             addpath(fullfile(root, 'validation'));
             validate_design();
+            validate_flight();
             analyse_forces();
             explain_drift();
             plot_validation();
             load_kernels();
         case 'figures'
             make_figures();
+        case 'report'
+            export_results();
+            export_numbers();
+            build_report();
         case 'tests'
             r = runtests(fullfile(root, 'tests'));
             disp(table({r.Name}.', [r.Passed].', 'VariableNames', {'test', 'passed'}));
+            fprintf('%d of %d tests passed\n', nnz([r.Passed]), numel(r));
     end
     fprintf('%s finished in %.0f s\n', stages{k}, toc(clock));
 end

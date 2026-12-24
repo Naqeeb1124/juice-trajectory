@@ -36,6 +36,17 @@ perigee = arrayfun(@(r) r.encounter(2).altitude, G);
 put('perigeeMean', '%.0f', mean(perigee));
 put('perigeeSpread', '%.0f', std(perigee));
 put('perigeeLowest', '%.0f', min(perigee));
+names = {'Moon', 'EarthOne', 'Venus', 'EarthTwo', 'EarthThree'};
+gate = delivery_gate({G.encounter}, flight);
+for e = 1:5
+    put(['spread' names{e}], '%.1f', gate(e).spread);
+    if gate(e).passed
+        put(['gate' names{e}], 'passed');
+    else
+        put(['gate' names{e}], 'failed');
+    end
+    put(['time' names{e}], '%.0f', prctile(abs(arrayfun(@(r) r.encounter(e).time_error, G)), 99) / 60);
+end
 S = load(fullfile(root, 'build', 'flight_nominal.mat'));
 d = arc_differences(S.r, flight);
 put('nominalTotal', '%.1f', 1e3 * S.r.total_dv);
@@ -51,6 +62,8 @@ end
 put('openJupiter', '%.0f', S.r.encounter(end).distance_at_plan / 1e6);
 S = load(fullfile(root, 'build', 'flight_closed.mat'));
 put('closedTotal', '%.1f', 1e3 * S.r.total_dv);
+date = datetime(2000, 1, 1, 12, 0, 0) + seconds(S.r.encounter(end).time);
+put('closedArrival', '%s', char(date, 'd MMMM yyyy'));
 if isfile(fullfile(root, 'build', 'certified.mat'))
     C = load(fullfile(root, 'build', 'certified.mat'));
     H = C.c.history;
@@ -64,6 +77,7 @@ if isfile(fullfile(root, 'build', 'certified.mat'))
     put('certTotal', '%.1f', 1e3 * (C.c.upper - base));
 end
 fclose(f);
+export_comparison(root);
 file = fullfile(root, 'results', 'solver_convergence.csv');
 f = fopen(fullfile(root, 'docs', 'convergence.tex'), 'w');
 if isfile(file)
@@ -75,5 +89,45 @@ if isfile(file)
     end
     fprintf(f, '\\bottomrule\\end{tabular}\\end{center}\n');
 end
+fclose(f);
+end
+
+function export_comparison(root)
+f = fopen(fullfile(root, 'docs', 'comparison.tex'), 'w');
+AU = 149597870.7;
+names = {'Moon', 'Earth 2024', 'Venus', 'Earth 2026', 'Earth 2029'};
+modes = {'fixed', 'free', 'closed'};
+titles = {'Fixed', 'Free', 'Closed'};
+for m = 1:3
+    P.(modes{m}) = load(fullfile(root, 'build', ['position_error_' modes{m} '.mat']));
+    e = P.(modes{m}).error_km;
+    fprintf(f, '\\newcommand{\\au%sMedian}{%.3f}\n\\newcommand{\\au%sLargest}{%.2f}\n', titles{m}, median(e) / AU, titles{m}, max(e) / AU);
+    fprintf(f, '\\newcommand{\\km%sMedian}{%.1f}\n\\newcommand{\\km%sLargest}{%.1f}\n', titles{m}, median(e) / 1e6, titles{m}, max(e) / 1e6);
+end
+cell_text = '& $%+.2f$ & $%+.1f$ & $%+.1f$ & %.1f ';
+fprintf(f, '\\newcommand{\\designRows}{');
+for k = 1:5
+    fprintf(f, ['%s ' cell_text cell_text '\\\\ '], names{k}, P.fixed.table_rows(k, :), P.free.table_rows(k, :));
+end
+fprintf(f, '}\n');
+S = load(fullfile(root, 'build', 'flight_spread.mat'));
+fprintf(f, '\\newcommand{\\flightRows}{');
+for k = 1:5
+    fprintf(f, ['%s ' cell_text '& $%+.2f$ to $%+.2f$ & $%+.1f$ to $%+.1f$\\\\ '], names{k}, P.closed.table_rows(k, :), prctile(S.T(:, k), [1 99]), prctile(S.A(:, k), [1 99]));
+end
+fprintf(f, '}\n');
+S = load(fullfile(root, 'build', 'other_legs.mat'));
+solved = S.rows(:, 5) > 0;
+gain = -min(S.rows(:, 3));
+text = sprintf('Every one of the %d cases converged. ', size(S.rows, 1));
+if ~all(solved)
+    text = sprintf('%d of the %d cases converged. ', nnz(solved), size(S.rows, 1));
+end
+if gain < 0.05
+    text = [text 'None lowers the cost by more than 0.05 m/s.'];
+else
+    text = [text sprintf('The largest saving is %.2f m/s.', gain)];
+end
+fprintf(f, '\\newcommand{\\otherLegsText}{%s}\n', text);
 fclose(f);
 end
