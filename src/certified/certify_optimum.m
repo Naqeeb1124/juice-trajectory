@@ -80,11 +80,19 @@ parfor (q = 1:m, p.workers)
         if isempty(s)
             continue
         end
-        [w, state] = rows_of(p, k, s, h, legs(b, :), [1 1]);
-        fold = state == 2 | (state == 1 & h <= p.slice_from * p.day & w(:, 9) - w(:, 8) > p.slice_width);
+        [w, state, raw] = rows_of(p, k, s, h, legs(b, :), [1 1]);
+        turn = max([width(raw.normal{1}) width(raw.normal{2}) width(raw.normal{3})], [], 2);
+        tilt = h <= p.tilt_from * p.day & (state == 4 | (state == 1 & turn > p.tilt_width));
+        fold = state == 2 | (state == 1 & h <= p.slice_from * p.day & w(:, 9) - w(:, 8) > p.slice_width & ~tilt);
         whole = w(fold, :);
-        R{b} = w(~fold, :);
-        C{b} = s(~fold, :);
+        R{b} = w(~fold & ~tilt, :);
+        C{b} = s(~fold & ~tilt, :);
+        if any(tilt)
+            f = s(tilt, :);
+            [w, owner] = tilt_rows(select_rows(raw, tilt), w(tilt, :), find(p.bodies(k:k + 1) == 4, 1), p.tilt_cut, ceil(p.tilt_pieces * p.day / h));
+            R{b} = [R{b}; w];
+            C{b} = [C{b}; f(owner, :)];
+        end
         if any(fold)
             pieces = 24;
             f = s(fold, :);
@@ -112,13 +120,14 @@ d.vi = R(:, 16:17);
 d.state = R(:, 1);
 end
 
-function [w, state] = rows_of(p, k, s, h, leg, slice)
+function [w, state, raw] = rows_of(p, k, s, h, leg, slice)
 a = h * p.scale(k);
 b = h * p.scale(k + 1);
 t1 = enclosure(p.start(k) + s(:, 1) * a, p.start(k) + (s(:, 1) + 1) * a);
 t2 = enclosure(p.start(k + 1) + s(:, 2) * b, p.start(k + 1) + (s(:, 2) + 1) * b);
 r = enclose_leg(p.bodies(k), p.bodies(k + 1), t1, t2, leg(1), leg(2), slice);
 state = r.state;
+raw = r.raw;
 w = zeros(size(s, 1), 17);
 w(:, 1) = state;
 for g = 1:4
@@ -129,6 +138,21 @@ loose = state == 3 | any(isnan(w), 2);
 w(loose, [2 4 6 10 12 14]) = -Inf;
 w(loose, [3 5 7 9 11 13 15 17]) = Inf;
 w(loose, [8 16]) = 0;
+end
+
+function r = select_rows(r, k)
+for q = 1:2
+    r.radial{q} = pick(r.radial{q}, k);
+    r.along{q} = pick(r.along{q}, k);
+    for g = 1:3
+        r.u{q}{g} = pick(r.u{q}{g}, k);
+        r.planet{q}{g} = pick(r.planet{q}{g}, k);
+    end
+end
+for g = 1:3
+    r.normal{g} = pick(r.normal{g}, k);
+end
+r.crossing = r.crossing(k);
 end
 
 function best = sweep(p, k, left, L, right, D, value, forward)

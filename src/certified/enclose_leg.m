@@ -10,6 +10,7 @@ c2 = 0.5 * (t2.lo + t2.hi);
 e1 = t1 - enclosure(c1);
 e2 = t2 - enclosure(c2);
 r.state = state;
+r.raw = box.raw;
 centred = state == 1 & state_mid == 1 & slice(2) == 1;
 names = {'out', 'in'};
 for s = 1:2
@@ -90,9 +91,22 @@ flat = square(h{1}.v) + square(h{2}.v);
 lift = steep ./ sqrt(flat.lo * (1 - 1e-14) + steep.^2) * (1 + 1e-14);
 r.out = excess(vr1, vt1, R1, n1, nh, V1, crossing | state > 2, lift);
 r.in = excess(vr2, vt2, R2, n2, nh, V2, crossing | state > 2, lift);
+r.raw.radial = {vr1.v, vr2.v};
+r.raw.along = {vt1.v, vt2.v};
+r.raw.u = {values({R1{1} / n1, R1{2} / n1, R1{3} / n1}), values({R2{1} / n2, R2{2} / n2, R2{3} / n2})};
+r.raw.planet = {values(V1), values(V2)};
+r.raw.normal = values(nh);
+r.raw.crossing = crossing;
 state(state == 1 & crossing) = 4;
 if any(~isfinite(zero.lo))
     error('enclose:input', 'Invalid dates.');
+end
+end
+
+function v = values(q)
+v = cell(1, 3);
+for k = 1:3
+    v{k} = q{k}.v;
 end
 end
 

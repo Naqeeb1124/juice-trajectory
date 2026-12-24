@@ -13,5 +13,9 @@ p.scale = [1 1 1 1 4];
 p.leverage = 0.5;
 p.slice_width = 0.02;
 p.slice_from = 1 / 64;
+p.tilt_from = 1 / 32;
+p.tilt_width = 0.004;
+p.tilt_cut = 0.12;
+p.tilt_pieces = 4;
 p.day = day;
 end
