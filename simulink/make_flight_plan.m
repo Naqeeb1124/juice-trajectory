@@ -20,13 +20,24 @@ n = numel(k);
 flight.target_body = zeros(1, n);
 flight.target_time = zeros(1, n);
 flight.target_bplane = zeros(3, n);
+flight.target_periapsis = zeros(2, n);
 for i = 1:n
     b = ev(k(i)).body;
     flight.target_body(i) = b;
     flight.target_time(i) = ev(k(i)).t;
     y = to_center(sol.states(:, k(i)), ev(k(i)).t, 1, b);
     flight.target_bplane(:, i) = bplane_target(y, E.mu(b));
+    flight.target_periapsis(1, i) = periapsis_radius(y, E.mu(b));
+    if b == 5
+        y = to_center(sol.states(:, k(i)), ev(k(i)).t, 1, 4);
+        [~, ~, ~, te, ye] = propagate_nbody_mex(ev(k(i)).t, y, ev(k(i)).t + 2 * day, 4, S.options, 1e-13, 1e-7, 4);
+        flight.target_periapsis(2, i) = periapsis_radius(ye, E.mu(4));
+        flight.perigee_time = te;
+    end
 end
+flight.radial_limit = [8.1 19.0 16.1 21.7 Inf; 192.9 Inf Inf Inf Inf];
+flight.aim_limit = [0.2 0.4 0.4 0.4 1; 0.4 1 1 1 1] .* flight.radial_limit;
+flight.excess_weight = 0.05;
 d = find(strcmp({ev.type}, 'dsm'));
 flight.planned_time = ev(d(1)).t;
 flight.planned_dv = sol.dv(:, d(1));
