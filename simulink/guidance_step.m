@@ -20,10 +20,6 @@ if kind == 2
     guess = flight.planned_dv;
 end
 planned = start < flight.planned_time - 86400;
-time_after_next = 3600;
-if slot < numel(flight.slot_time) && flight.slot_target(slot + 1) == index
-    time_after_next = target_time - flight.slot_time(slot + 1);
-end
 reference_dv = guess;
 for pass = 1:2
     duration = burn_duration(norm(guess), mass, flight);
@@ -32,7 +28,10 @@ for pass = 1:2
     if centre > start
         [~, yc] = propagate_nbody(start, y, centre, 1, o, 1e-12, 1e-6, 0);
     end
-    [dv, miss, converged] = compute_correction(centre, yc, reference_dv, target_body, target_time, target_bplane, planned, time_after_next, flight, o);
+    [dv, miss, converged] = compute_correction(centre, yc, reference_dv, target_body, target_time, target_bplane, planned, flight, o);
+    if converged && index < numel(flight.target_time)
+        dv = lookahead_correction(centre, yc, dv, reference_dv, index, planned, flight, o);
+    end
     guess = dv;
     if norm(dv) < flight.main_engine_threshold
         break

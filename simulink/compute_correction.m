@@ -1,10 +1,10 @@
-function [dv, miss, converged] = compute_correction(t, y, guess, body, time, bplane, planned, time_after_next, flight, options)
+function [dv, miss, converged] = compute_correction(t, y, guess, body, time, bplane, planned, flight, options)
 dv = guess;
 miss = zeros(3, 1);
 converged = false;
-speed = 5;
-W = diag([1; 1; speed]) / time_after_next;
-for k = 1:20
+scale = [1; 1; 5];
+previous = Inf;
+for k = 1:15
     z = y;
     z(4:6) = z(4:6) + dv;
     [m, M] = target_error(t, z, body, time, planned, flight, options);
@@ -12,17 +12,17 @@ for k = 1:20
     if k == 1
         miss = e;
     end
-    A = [eye(3); W * M(:, 4:6)];
-    r = [dv - guess; W * e];
-    step = -(A \ r);
+    size_e = norm(e ./ scale);
+    if size_e < 0.02 || (k > 4 && size_e < 1 && size_e > 0.5 * previous)
+        converged = size_e < 1;
+        break
+    end
+    previous = size_e;
+    step = -M(:, 4:6) \ e;
     limit = 0.03;
     if norm(step) > limit
         step = step * limit / norm(step);
     end
     dv = dv + step;
-    if norm(step) < 1e-9 || (k > 6 && norm(step) < 1e-7)
-        converged = true;
-        break
-    end
 end
 end
