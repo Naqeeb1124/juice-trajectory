@@ -127,13 +127,13 @@ An Earth-centred run in GMAT or TudatPy differs from mine by a constant accelera
 
 \subsection{The navigation filter against TudatPy}
 
-TudatPy \cite{TU} has its own force models, light time, station rotation, partial derivatives and batch least squares. It simulated the measurements on four arcs. Both programs then used the same noise, the same start error and the same a priori covariance. TudatPy observations include light time and mine do not, so the noise was added to each model separately. Process noise was off, because batch least squares has none.
+TudatPy \cite{TU} has its own force models, light time, station rotation, partial derivatives and batch least squares. It simulated the measurements on four arcs. Both programs then used the same noise, the same start error and the same a priori covariance. TudatPy observations include light time and mine do not, so the noise was added to each model separately. Process noise was off, because batch least squares has none. In the table $\sigma$ is the position uncertainty after the last measurement, and the difference is between the two position estimates.
 
 \begin{center}
 \small
 \begin{tabular}{lrrrr}
 \toprule
-Arc & observations & $\sigma$ position (km) & estimates differ by (km) & $\sigma$ mine / TudatPy\\
+Arc & points & $\sigma$ (km) & difference (km) & $\sigma$ mine / TudatPy\\
 \midrule
 Cruise, 90 d, one station & 1636 & 12.8 & 0.006 & 1.000 to 1.001\\
 Venus approach with a burn, 27 d & 1635 & 18.9 & 0.023 & 1.000 to 1.001\\

@@ -21,8 +21,8 @@ The full derivations, results and limits are in [docs/report.pdf](docs/report.pd
 | Jupiter | 7 Aug 2031, 5.72 km/s | 19 Aug 2031, 5.71 km/s | 21 Jul 2031, 5.75 km/s |
 
 - In the search, the two best launch dates are 15 August and 7 April 2023. ESA planned 11 August as backup and 5 April as baseline.
-- In 120 random flights with all errors, every flight reaches Jupiter. Corrections cost 29.5 m/s on average and 56.6 m/s at 99 percent.
-- At every flyby the 99 percent altitude spread is inside ESA's published radial accuracy: 6.8 km at the Moon against 8.1 km. The time of closest approach varies much more than in ESA's analysis.
+- In 120 random flights with all errors, every flight reaches Jupiter. Corrections cost 29.8 m/s on average and 56.4 m/s at 99 percent.
+- At every flyby the 99 percent altitude spread is inside ESA's published radial accuracy: 7.2 km at the Moon against 8.1 km. The time of closest approach varies much more than in ESA's analysis.
 - Without corrections, a launch error of 1 m/s per axis misses the Moon by 287,000 km and Jupiter by 630 million km.
 - An interval search proves that no route in a stated box of dates improves on the best patched-conic solution by more than 0.13 m/s.
 
