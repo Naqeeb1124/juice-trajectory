@@ -22,6 +22,7 @@ for it = 1:10
         step = step * 0.02 / norm(step);
     end
     accepted = false;
+    gain = 0;
     a = 1;
     for ls = 1:6
         trial = dv + a * step;
