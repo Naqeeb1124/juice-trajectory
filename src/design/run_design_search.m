@@ -14,11 +14,13 @@ for k = 1:numel(names)
     fprintf('%s %d clusters\n', names{k}, size(rows, 1));
     for r = 1:size(rows, 1)
         for lega = [false true]
-            none = zeros(1, numel(q.sequence) - 1);
-            tasks{end + 1} = {rows(r, :), q.sequence, [0; 0], [0; 0], 1, lega, none};
-            tasks{end + 1} = {rows(r, :), q.sequence, [0; 1], [0; 1], 1, lega, none};
-            tasks{end + 1} = {rows(r, :), q.sequence, [0; 1], [0; 2], 1, lega, none};
-            tasks{end + 1} = {rows(r, :), q.sequence, [0; 0; 0], [0; 0; 0], 2, lega, none};
+            for night = [false true]
+                none = zeros(1, numel(q.sequence) - 1);
+                tasks{end + 1} = {rows(r, :), q.sequence, [0; 0], [0; 0], 1, lega, none, night};
+                tasks{end + 1} = {rows(r, :), q.sequence, [0; 1], [0; 1], 1, lega, none, night};
+                tasks{end + 1} = {rows(r, :), q.sequence, [0; 1], [0; 2], 1, lega, none, night};
+                tasks{end + 1} = {rows(r, :), q.sequence, [0; 0; 0], [0; 0; 0], 2, lega, none, night};
+            end
         end
     end
 end

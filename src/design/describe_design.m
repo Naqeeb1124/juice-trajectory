@@ -10,5 +10,5 @@ fprintf('%s dv %6.1f m/s joi %6.1f | %s | N1 %s b1 %s lega %d | vL %.2f dec %.1f
 if s.p.lega
     fprintf(' moon %.0f km %s', s.lega.moon_altitude, cspice_et2utc(s.lega.t_moon, 'C', 0));
 end
-fprintf(' hits %d\n', s.hits);
+fprintf(' night %d hits %d\n', s.p.night, s.hits);
 end

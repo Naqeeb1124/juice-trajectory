@@ -27,7 +27,8 @@ m.constraints = @constraints;
         c = [norm(s.launch_vinf) - p.launch_vinf_max;
             (s.launch_declination - p.declination(2)) / 10;
             (p.declination(1) - s.launch_declination) / 10;
-            p.perihelion_min - s.perihelion_by_arc(:)];
+            p.perihelion_min - s.perihelion_by_arc(:);
+            (2 * p.night - 1) * dot(s.launch_vinf, s.states(1:3, 1)) / norm(s.states(1:3, 1))];
         if p.lega
             first = 3;
             ceq = [s.lega.residual; s.lega.time_residual];

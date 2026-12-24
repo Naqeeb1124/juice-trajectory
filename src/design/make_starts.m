@@ -23,7 +23,7 @@ if p.lega
     ub = [ub; 3.0; 30; 2 * pi];
 end
 tries = 0;
-while size(Z, 2) < count && tries < 60 * count
+while size(Z, 2) < count && tries < 150 * count
     tries = tries + 1;
     t0 = win(1) + diff(win) * rand;
     t = t_b(:) + 12 * (2 * rand - 1);
@@ -37,6 +37,9 @@ while size(Z, 2) < count && tries < 60 * count
     e = 23.43929111 * pi / 180;
     q = [cos(dec) * cos(ra); cos(dec) * sin(ra); sin(dec)];
     d = [q(1); cos(e) * q(2) + sin(e) * q(3); -sin(e) * q(2) + cos(e) * q(3)];
+    if (dot(d, r0) < 0) ~= p.night
+        continue
+    end
     v = v0 + p.launch_vinf_max * (0.8 + 0.2 * rand) * d;
     f = sort(0.1 + 0.8 * rand(1, m1));
     if m1 == 2 && f(2) - f(1) < 0.1

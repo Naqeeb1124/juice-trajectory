@@ -1,4 +1,4 @@
-function p = make_problem(backbone, sequence, first_leg_revs, first_leg_branch, first_dsms, lega, other_dsms, c)
+function p = make_problem(backbone, sequence, first_leg_revs, first_leg_branch, first_dsms, lega, other_dsms, night, c)
 nb = numel(sequence) + 1;
 nl = nb - 1;
 p = c;
@@ -17,6 +17,11 @@ for k = 2:nl
     p.branch(p.dsm_count(k) + 1, k) = b;
 end
 p.lega = lega;
+p.night = night;
+p.launch_vinf_max = c.launch_vinf_day;
+if night
+    p.launch_vinf_max = c.launch_vinf_night;
+end
 p.min_altitude = p.flyby_altitude_min * ones(1, nb);
 p.backbone_epochs = backbone(1:n);
 end

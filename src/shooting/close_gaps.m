@@ -7,6 +7,9 @@ f = norm(w .* res);
 info.history = f;
 for it = 1:60
     A = (w .* J) .* q.scale.';
+    if isfield(q.settings, 'freeze')
+        A(:, q.settings.freeze) = 0;
+    end
     step = -pinv(A, 1e-10 * norm(A)) * (w .* res);
     limit = max(abs(step)) / 3;
     if limit > 1

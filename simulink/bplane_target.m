@@ -1,0 +1,25 @@
+function b = bplane_target(y, mu)
+r = y(1:3);
+v = y(4:6);
+R = norm(r);
+h = cross(r, v);
+e = cross(v, h) / mu - r / R;
+ecc = norm(e);
+s2 = dot(v, v) - 2 * mu / R;
+speed = sqrt(s2);
+p = e / ecc;
+q = cross(h, p) / norm(h);
+c = -1 / ecc;
+z = sqrt(max(0, 1 - c^2));
+S = -c * p + z * q;
+S = S / norm(S);
+T = cross(S, [0; 0; 1]);
+T = T / norm(T);
+N = cross(S, T);
+size_b = norm(h) / speed;
+B = size_b * cross(S, h / norm(h));
+a = mu / s2;
+F = asinh(dot(r, v) / (ecc * sqrt(mu * a)));
+since = sqrt(a^3 / mu) * (ecc * sinh(F) - F);
+b = [dot(B, T); dot(B, N); -since];
+end
