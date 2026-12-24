@@ -34,6 +34,9 @@ switch mode
         r = run_flight(s);
         print_flight('closed loop with all errors', r);
 end
+fresh = abs(flight.epoch + r.record(:, 1) - r.record(:, 20)) < 1;
+d = vecnorm(r.record(fresh, 10:12) - r.record(fresh, 2:4), 2, 2);
+fprintf('  navigation error when tracked: median %.3f km, 95 percent %.3f km, within 3 sigma %.1f percent\n', median(d), prctile(d, 95), 100 * mean(d < 3 * r.record(fresh, 22)));
 save(fullfile(root, 'build', ['flight_' mode '.mat']), 'r');
 end
 

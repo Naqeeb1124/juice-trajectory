@@ -23,6 +23,7 @@ if isfile(flight_file)
     targets.navigation_step = {0, zeros(2, 1), 0, true, zeros(3, 10), zeros(3, 10), zeros(10, 1), zeros(10), 0, 0, 0, zeros(3, 1), true, flight};
     targets.tracking_step = {0, zeros(6, 1), zeros(3, 10), zeros(3, 10), true, false, zeros(2, 1), 0, flight};
     targets.all_bodies = {0};
+    targets.target_error = {0, zeros(6, 1), 0, 0, false, flight, zeros(1, 4)};
 end
 if nargin < 1
     which = fieldnames(targets);

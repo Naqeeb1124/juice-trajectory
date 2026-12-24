@@ -22,7 +22,7 @@ end
 planned = start < flight.planned_time - 86400;
 for pass = 1:2
     duration = burn_duration(norm(guess), mass, flight);
-    centre = start + duration / 2;
+    centre = start + burn_centroid(norm(guess), duration, flight);
     yc = y;
     if centre > start
         [~, yc] = propagate_nbody(start, y, centre, 1, o, 1e-12, 1e-6, 0);
