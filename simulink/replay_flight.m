@@ -43,6 +43,7 @@ back = [0.035 0.045 0.075];
 f = figure('Visible', 'off', 'Color', back, 'Position', [50 50 1280 720], 'InvertHardcopy', 'off');
 main = axes(f, 'Position', [-0.04 -0.06 0.72 0.98], 'Color', back);
 closeup = axes(f, 'Position', [0.655 0.47 0.32 0.41], 'Color', back);
+axis(closeup, 'off');
 fuel = axes(f, 'Position', [0.70 0.285 0.275 0.115], 'Color', back);
 quality = axes(f, 'Position', [0.70 0.085 0.275 0.115], 'Color', back);
 bodies = [2 3 4 6 7];
@@ -56,7 +57,7 @@ for b = 1:5
     for i = 1:numel(s)
         q(:, i) = sun_position(flight.epoch + s(i), bodies(b));
     end
-    plot3(main, q(1, :) / AU, q(2, :) / AU, q(3, :) / AU, 'Color', [colours(b, :) 0.35], 'LineWidth', 0.8);
+    orbit(b) = plot3(main, q(1, :) / AU, q(2, :) / AU, q(3, :) / AU, 'Color', [colours(b, :) 0.35], 'LineWidth', 0.8);
     planet(b) = plot3(main, 0, 0, 0, 'o', 'MarkerFaceColor', colours(b, :), 'MarkerEdgeColor', 'none', 'MarkerSize', 6 + 4 * (b == 5));
     label(b) = text(main, 0, 0, 0, ['  ' names{b}], 'Color', colours(b, :), 'FontSize', 9);
 end
@@ -103,7 +104,8 @@ for n = pick
     if ~isempty(done)
         set(marks, 'XData', m(:, 1), 'YData', m(:, 2), 'ZData', m(:, 3));
     end
-    reach = max(1.75, 1.12 * norm(now(1:3)) / AU);
+    reach = max([1.75; 1.08 * vecnorm(track(past, :), 2, 2); 1.08 * norm(now(1:3)) / AU]);
+    set([orbit(5) planet(5) label(5)], 'Visible', matlab.lang.OnOffSwitchState(reach > 3.2));
     xlim(main, [-reach reach]);
     ylim(main, [-reach reach]);
     zlim(main, [-reach reach] * 0.4);
