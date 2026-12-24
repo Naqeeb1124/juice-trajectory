@@ -17,7 +17,8 @@ targets.lunar_earth_assist = {zeros(3, 1), 0, 0, 0};
 targets.propagate_nbody = {0, s(0, [48 1], [1 0]), 0, 0, zeros(1, 4), 0, 0, 0};
 targets.nbody_acceleration = {0, zeros(3, 1), zeros(3, 1), 0, zeros(1, 4), true};
 flight_file = fullfile(root, 'results', 'reference_fixed.mat');
-if isfile(flight_file)
+needs_flight = nargin < 1 || any(ismember(which, {'guidance_step', 'navigation_step', 'tracking_step', 'all_bodies', 'target_error'}));
+if isfile(flight_file) && needs_flight && exist('ephemeris_mex', 'file') == 3 && exist('propagate_nbody_mex', 'file') == 3
     flight = coder.Constant(make_flight_plan());
     targets.guidance_step = {0, zeros(10, 1), 0, 0, flight};
     targets.navigation_step = {0, zeros(2, 1), 0, true, zeros(3, 10), zeros(3, 10), zeros(10, 1), zeros(10), 0, 0, 0, zeros(3, 1), true, flight};
