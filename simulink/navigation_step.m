@@ -3,7 +3,7 @@ updated = false;
 if burn_pending && et >= burn_end
     [x, S] = filter_propagate(x, S, tx, burn_centre, flight.force_options);
     [along, across] = execution_sigmas(norm(burn_dv), flight.execution);
-    [x, S] = filter_manoeuvre(x, S, burn_dv, along, across);
+    [x, S] = filter_manoeuvre(x, S, burn_dv, along, across, along * (burn_end - burn_centre));
     [x, S] = filter_propagate(x, S, burn_centre, et, flight.force_options);
     tx = et;
     updated = true;
@@ -13,7 +13,7 @@ if valid
     tx = et;
     [range, ~, H] = tracking_geometry(x(1:6), et, station, bodies, rates);
     h = [H(1, :) zeros(1, 4)];
-    sigma = sqrt(flight.range_noise^2 + flight.range_bias^2);
+    sigma = flight.range_weight;
     expected = sqrt(sum((h * S).^2) + sigma^2);
     if abs(z(1) - range) < 8 * expected
         [x, S] = filter_update(x, S, z(1), range, h, sigma);
