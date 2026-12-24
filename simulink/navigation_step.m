@@ -1,15 +1,15 @@
 function [x, S, tx, updated] = navigation_step(et, z, station, valid, bodies, rates, x, S, tx, burn_end, burn_centre, burn_dv, burn_pending, flight)
 updated = false;
 if burn_pending && et >= burn_end
-    [x, S] = filter_propagate(x, S, tx, burn_centre, flight.force_options);
+    [x, S] = filter_propagate(x, S, tx, burn_centre, flight.force_options, flight.process_noise);
     [along, across] = execution_sigmas(norm(burn_dv), flight.execution);
     [x, S] = filter_manoeuvre(x, S, burn_dv, along, across, along * (burn_end - burn_centre));
-    [x, S] = filter_propagate(x, S, burn_centre, et, flight.force_options);
+    [x, S] = filter_propagate(x, S, burn_centre, et, flight.force_options, flight.process_noise);
     tx = et;
     updated = true;
 end
 if valid
-    [x, S] = filter_propagate(x, S, tx, et, flight.force_options);
+    [x, S] = filter_propagate(x, S, tx, et, flight.force_options, flight.process_noise);
     tx = et;
     [range, ~, H] = tracking_geometry(x(1:6), et, station, bodies, rates);
     h = [H(1, :) zeros(1, 4)];
