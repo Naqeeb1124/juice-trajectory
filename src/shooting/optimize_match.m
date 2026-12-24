@@ -31,6 +31,7 @@ o = optimoptions('fmincon', 'Algorithm', 'interior-point', 'HessianFcn', @hessia
 x = z .* S;
 c = evaluate(z);
 info.flag = flag;
+info.reduced_curvature = reduced_curvature(z, lambda);
 info.costate = reshape(-w .* lambda.eqnonlin(1:6 * nl), 6, []);
 info.inequality_multipliers = lambda.ineqnonlin;
 info.iterations = output.iterations;
@@ -143,6 +144,19 @@ info.arrival_vinf = norm(x(q.index{ne}(2:4)));
             end
         end
         H = 0.5 * (H + H.') .* (S * S.');
+    end
+
+    function r = reduced_curvature(z, lambda)
+        H = hessian(z, lambda);
+        [ci, ~, gi, ge] = constraints(z);
+        A = [ge gi(:, ci > -1e-6 & lambda.ineqnonlin > 1e-7)];
+        fixed = lb == ub;
+        A = [A double((1:numel(z)).' == find(fixed).')];
+        Z = null(A.', 1e-9);
+        [V, D] = eig(0.5 * (Z.' * H * Z + (Z.' * H * Z).'));
+        [values, order] = sort(diag(D));
+        r.values = values;
+        r.direction = Z * V(:, order(1)) .* S;
     end
 
     function legs = legs_of_event(e)

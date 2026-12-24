@@ -16,6 +16,7 @@ s.epoch_trust(n) = 5;
 s.fix_launch = false;
 s.max_iter = 100;
 s.mu_init = 1e-4;
+s.warm_start = true;
 s.tol = 1e-8;
 s.print_level = 5;
 s.display = 'off';
