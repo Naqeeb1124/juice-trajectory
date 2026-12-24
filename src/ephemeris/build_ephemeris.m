@@ -1,4 +1,7 @@
-function report = build_ephemeris()
+function report = build_ephemeris(check)
+if nargin < 1
+    check = false;
+end
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 if ~isfolder(fullfile(root, 'build'))
     mkdir(fullfile(root, 'build'));
@@ -42,6 +45,9 @@ end
 E.t_start = t_start;
 E.t_end = t_end;
 save(fullfile(root, 'build', 'ephemeris.mat'), '-struct', 'E');
+if ~check
+    return
+end
 rng(1);
 t = t_start + (t_end - t_start) * rand(1, 3000);
 for k = 1:numel(names)
@@ -49,7 +55,7 @@ for k = 1:numel(names)
     dr = 0;
     dv = 0;
     for j = 1:numel(t)
-        [r, v] = ephemeris(t(j), k);
+        [r, v] = ephemeris_mex(t(j), k);
         dr = max(dr, norm(r - exact(1:3, j)));
         dv = max(dv, norm(v - exact(4:6, j)));
     end

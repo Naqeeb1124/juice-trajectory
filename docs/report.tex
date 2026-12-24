@@ -1,0 +1,209 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,array,xcolor,microtype}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/figures/}}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\allowdisplaybreaks
+\input{numbers}
+\title{JUICE from physics alone\\[4pt]\large Design in MATLAB, flight in Simulink, comparison with the flown trajectory}
+\author{Abdelrahman Alnaqeeb}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+I rebuild the cruise of ESA's JUICE spacecraft from planet positions, gravity and published mission limits. The spacecraft ephemeris is not used in the design. A search over dates, revolution counts, branches and planet sequences finds the Earth, Moon-Earth, Venus, Earth, Earth, Jupiter route. Its two best launch dates are 15 August and 7 April 2023. ESA's planned backup and baseline are 11 August and 5 April 2023. In a full n-body model the free design needs 165.4 m/s and passes Venus within 2.2 hours and 14 km of altitude of the flown trajectory. With ESA's launch day and lunar altitude fixed, the model predicts one main burn of 218 m/s on 18 November 2023. ESA flew 197 m/s between 16 and 18 November and 10.5 m/s two weeks later. A Simulink model flies the design with navigation errors. \mcReached{} of \mcRuns{} random flights reach Jupiter, with \mcNinetyNine{} m/s of corrections at 99 percent.
+\end{abstract}
+\tableofcontents
+\input{derivations_design}
+\input{derivations_flight}
+
+\section{Results of the design}
+
+\subsection{Stage 1: known flyby dates}
+
+With the published flyby dates, every revolution count and branch was solved. Only one combination matches the V-infinity magnitudes. Its mismatches sum to 0.126 km/s. The next best sum is 3.37 km/s.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Leg & $N$ & V-inf. out (km/s) & V-inf. in (km/s) & altitude at end (km)\\
+\midrule
+Earth Aug 2024 to Venus & 1 & 3.310 & 7.119 & 5150\\
+Venus to Earth Sep 2026 & 0 & 7.112 & 10.914 & 8651\\
+Earth to Earth Jan 2029 & 1 & 10.908 & 10.881 & 4858\\
+Earth to Jupiter & 0 & 10.994 & 5.943 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Stage 2: free dates}
+
+The grid search tested eleven planet sequences. Six gave no ballistic route within the limits. The optimiser then refined random starts for the others with one or two manoeuvres on the first leg, with and without the Moon, and with day and night launch limits.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Local optimum & launch & cruise (m/s) & capture (m/s) & arrival\\
+\midrule
+Best, night launch, Moon assist & 15 Aug 2023 & 173.1 & 1478.8 & Sep 2031\\
+Best, day launch, Moon assist & 7 Apr 2023 & 178.8 & 1475.3 & Sep 2031\\
+Best without the Moon & 17 Mar 2023 & 257.4 & 1472.2 & Sep 2031\\
+Best with two Venus flybys & 27 Feb 2023 & 268.1 & 1554.2 & Oct 2033\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+ESA's dates appear without being supplied. The flybys fall on 19 to 20 August 2024, 31 August 2025, 29 September 2026 and 18 to 19 January 2029. When only the cruise burns count, the best launch moves to 16 August 2023 and the arrival to May 2031. The flyby dates change by at most four days. Automated searches at ESA and Politecnico di Milano had already reproduced these routes \cite{M23,BA24}.
+
+\begin{center}\includegraphics[width=0.8\textwidth]{search}\\ \small Local optima of the search. Lines mark ESA's planned launch dates, which were not used.\end{center}
+
+\subsection{Stage 3: full dynamics}
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+ & FREE & FIXED & flown (ESA)\\
+\midrule
+Launch & 21 Aug 2023 & 14 Apr 2023 (given) & 14 Apr 2023\\
+Burns (m/s) & 102.8 and 62.6 & 218.2 & 197.5 and 10.5\\
+Burn dates & 14 Nov 2023, 13 May 2024 & 18 Nov 2023 & 16 to 18 Nov, 30 Nov 2023\\
+Moon & 19 Aug 2024 12:08, 300 km & 19 Aug 2024 20:53, 750 km (given) & 19 Aug 2024 21:15, 752 km\\
+Venus & 31 Aug 2025 07:39, 5102 km & 31 Aug 2025 10:42, 5106 km & 31 Aug 2025 05:29, 5088 km\\
+Earth & 29 Sep 2026 00:13, 8628 km & 29 Sep 2026 09:34, 8627 km & 28 Sep 2026 11:45, 8639 km\\
+Earth & 18 Jan 2029 12:05, 4703 km & 19 Jan 2029 00:01, 4732 km & 17 Jan 2029 18:34, 4633 km\\
+Jupiter & 7 Aug 2031, 5.720 km/s & 19 Aug 2031, 5.705 km/s & 21 Jul 2031, 5.749 km/s\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The flown burns are not published in this form. They come from the validation code, which compares two-day arcs of the spacecraft kernel with coasting. All positions join to better than 0.06 km. The reduced Hessian is positive in all three designs, so each is a strict local minimum.
+
+\begin{center}\includegraphics[width=0.95\textwidth]{trajectory}\\ \small The FIXED design in the ecliptic plane.\end{center}
+
+\subsection{Stage 4: optimality}
+
+The best single-burn night launch has a primer peak of 1.142 on 3 May 2024. A second burn is therefore useful. After adding it, both burns have $|\mathbf p|=1$ to $10^{-7}$, directions within $10^{-5}$ degrees and zero slope. No other date outside the flyby exclusion windows exceeds one. The FIXED design needs no second burn. ESA's April baseline had planned a second burn on 16 May 2024 \cite{B24}. The free design places it on 13 May 2024.
+
+\begin{center}\includegraphics[width=0.78\textwidth]{primer}\\ \small Primer magnitude on the first leg. The second burn removes the part above one.\end{center}
+
+The FIXED burn lasts 2954 s. The change in delta-v from impulse to finite burn is below $10^{-4}$ m/s, which is the resolution of the optimiser. The analytic estimate is $3\times10^{-6}$ m/s.
+
+\subsection{Independent checks}
+
+\begin{center}
+\begin{tabular}{p{6.2cm}p{8.6cm}}
+\toprule
+Check & Difference\\
+\midrule
+Lambert solver against pykep, 12 solutions & $2.6\times10^{-13}$ km/s\\
+Three search results against pykep & arcs $8\times10^{-13}$ km/s, altitudes equal to 1 m\\
+CasADi derivatives against my transition matrix & $1.5\times10^{-10}$ near Earth, $3.3\times10^{-9}$ near the Moon, $6\times10^{-13}$ in cruise\\
+CasADi with IPOPT, FIXED & same delta-v to $10^{-4}$ m/s, 3 iterations\\
+CasADi with IPOPT, FREE & same cost to $2\times10^{-7}$ km/s, 1 iteration\\
+GMAT, DE440, burn to Moon (275 d) & 0.72 km\\
+GMAT, Earth to Venus (373 d) & 0.33 km\\
+GMAT, Venus flyby (10 d) & 0.36 km\\
+GMAT, Venus to Earth (391 d) & 0.57 km\\
+GMAT, Earth to Earth (840 d) & 0.48 km\\
+GMAT, Earth to Jupiter (880 d) & 28.6 km\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+GMAT needs ICRF axes for these comparisons. Its MJ2000 axes differ from the SPICE axes by the frame bias of 23 milliarcseconds. GMAT also gives results 33 km apart for the Venus flyby when integrated about the Sun and about Venus. The value above uses Venus as centre. One Sun-centred GMAT arc through both the Moon and the Earth differed by 1550 km. I did not repeat it with a planet centre, so this arc is not confirmed.
+
+\section{Results of the flight}
+
+\textbf{Errors off.} The Simulink flight matches the MATLAB propagator to \nominalWorst{} km on the arc that contains the Moon and Earth flybys and to \nominalOthers{} km or better on all others. The gate was 1 km. The flight uses \nominalTotal{} m/s.
+
+\textbf{Open loop.} With an injection error of 1 m/s per axis and no corrections, the spacecraft misses the lunar aim point by \openMoon{} km. It is \openJupiter{} million km from Jupiter at the planned arrival. This gate had to fail, and it did.
+
+\textbf{Closed loop.} With all errors the flight reaches every flyby.
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{delivery error (km)} & \multicolumn{2}{c}{clean-up (m/s)} & \multicolumn{2}{c}{ESA analysis (m/s)}\\
+Flyby & median & 99\% & mean & 99\% & mean & 99\%\\
+\midrule
+Moon-Earth 2024 & \missMoonMedian & \missMoonHigh & \cleanMoonMean & \cleanMoonHigh & 13.2 & 32.5\\
+Venus 2025 & \missVenusMedian & \missVenusHigh & \cleanVenusMean & \cleanVenusHigh & 8.8 & 25.8\\
+Earth 2026 & \missEarthTwoMedian & \missEarthTwoHigh & \cleanEarthTwoMean & \cleanEarthTwoHigh & 5.0 & 14.3\\
+Earth 2029 & \missEarthThreeMedian & \missEarthThreeHigh & \cleanEarthThreeMean & \cleanEarthThreeHigh & 4.1 & 9.9\\
+Jupiter 2031 & \missJupiterMedian & \missJupiterHigh & & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\mcReached{} of \mcRuns{} flights reach Jupiter. All corrections together cost \mcMean{} m/s on average, \mcNinetyFive{} m/s at 95 percent and \mcNinetyNine{} m/s at 99 percent. ESA's four clean-ups add to 82.5 m/s at 99 percent \cite{B24}. The delivery error includes the deliberate shift of the aim point, so it is larger than the pure navigation error. The perigee after the Moon has a mean altitude of \perigeeMean{} km, a spread of \perigeeSpread{} km and a lowest value of \perigeeLowest{} km.
+
+\begin{center}\includegraphics[width=0.95\textwidth]{corrections}\\ \small First clean-up burn after each flyby.\end{center}
+\begin{center}\includegraphics[width=0.78\textwidth]{filter}\\ \small The true error of the estimate stays below three sigma of the filter.\end{center}
+
+\input{convergence}
+
+\section{Certified search}
+
+The box has 96 days for each of the first three dates, 72 days for the fourth and 448 days for the arrival. It starts on 6 July 2024, 18 July 2025, 15 August 2026, 16 December 2028 and 3 January 2031. It excludes exact two-year Earth resonances, where Lambert's problem is singular.
+
+The best solution has dates 22 August 2024, 31 August 2025, 29 September 2026, 19 January 2029 and 20 September 2031. The Krawczyk test proves that an exact solution exists within \certRadius{} s of the numerical dates. Its cost is at most \certUpper{} km/s. The branch and bound proves that no trajectory in the box costs less than \certLower{} km/s. So no better solution can improve on the best one by more than \certGap{} m/s. The smallest cells are \certCell{} days wide.
+
+\begin{center}\includegraphics[width=0.62\textwidth]{certified}\\ \small The proved gap falls as the cells shrink.\end{center}
+
+Limits of this proof: it holds for the patched-conic model, the ballistic part from Earth to Jupiter, the stated box and the leverage model of the first leg. It relies on IEEE arithmetic, on the known fact that the flight time has one minimum for each revolution count, and on my code. Coffee's thesis (MIT, 2015) introduced interval step bounds with a shortest-path search. I found no earlier certificate for a chain of three unpowered planetary flybys with real planet positions, but I did not read the whole field.
+
+\section{Comparison with the flown trajectory}
+
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{FIXED} & \multicolumn{3}{c}{FREE}\\
+Flyby & time (h) & altitude (km) & B-plane (km) & time (h) & altitude (km) & B-plane (km)\\
+\midrule
+Moon & $-0.37$ & $-2.5$ & 12.5 & $-9.11$ & $-452.5$ & 1216.9\\
+Earth 2024 & $-0.53$ & $-926.7$ & 1579.0 & $-9.27$ & $-2491.2$ & 3938.2\\
+Venus & $+5.22$ & $+17.2$ & 89.0 & $+2.17$ & $+13.8$ & 54.5\\
+Earth 2026 & $+21.81$ & $-11.9$ & 53.0 & $+12.46$ & $-11.4$ & 28.1\\
+Earth 2029 & $+29.46$ & $+99.2$ & 191.7 & $+17.52$ & $+70.1$ & 119.3\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Values are design minus flown. The lunar altitude of FIXED was given. The median distance between design and flown path is 0.016 AU for both designs. The largest is 0.12 AU for FIXED, just before arrival, and 0.21 AU for FREE, during the first year, because FREE launches four months later.
+
+\begin{center}\includegraphics[width=0.78\textwidth]{validation}\end{center}
+
+\textbf{Why the designs differ.} The objective here prices arrival speed with one capture orbit. ESA optimised the arrival together with the tour of the moons. This moves the arrival by three to four weeks and the last flybys by about a day. The altitude difference at Earth in 2024 follows from the earlier lunar passage.
+
+\textbf{Force model alone.} Starting from flown states, the drift between burns is 200 km to 13,500 km over 100 to 470 days with the design value of solar pressure. The residual acceleration shows an effective area to mass of 0.008 m$^2$/kg until September 2025, against 0.0186 in the design. ESA reports that the arrays were tilted by 70 degrees in the inner cruise \cite{S25}. With the measured value the drift falls to between 6 and 640 km in eight of ten arcs and below 3000 km in the other two. The design value was not changed, because that would tune the model to the validation data.
+
+\textbf{Jupiter arrival speed.} The earlier version of this repository reported a mismatch of 2.7 km/s. From the flown trajectory, $v_\infty=\sqrt{v^2-2\mu_J/r}$ is 5.748 to 5.749 km/s at every sample from 10 days to 1 day before arrival. The speed two days before arrival is 11.275 km/s. The old reference was that speed. The claim was an artefact and should be corrected.
+
+\section{Limits and open points}
+
+\begin{itemize}
+\item The tracking model ignores light time, media and station errors. Truth and filter share the same dynamics apart from solar pressure and wheel noise.
+\item The launch injection error and the width of the declination window are assumptions.
+\item The solar-pressure model uses a constant area. The published array tilt would improve it.
+\item The arrival is priced with a fixed capture orbit. The Ganymede flyby before insertion and the tour are not modelled.
+\item Two source papers were not available: AAS 23-204 and IAC-14-C1.9.12.
+\item The sequence search covers eleven sequences and a launch in 2023. A different sequence outside this list is not excluded.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{B24} A. Boutonnet, Y. Langevin, C. Erd. Designing the JUICE Trajectory. Space Science Reviews, 2024. doi:10.1007/s11214-024-01093-y
+\bibitem{D26} A. Dietz, A. Boutonnet, F. Budnik. The JUICE Lunar-Earth gravity assist from trajectory design, navigation and spacecraft operations perspective. Annales Geophysicae, 2026. doi:10.5194/angeo-44-1131-2026
+\bibitem{S25} Syndercombe et al. The JUICE navigation campaign for the first combined Lunar-Earth gravity assist. SpaceOps 2025. doi:10.82217/spaceops2025\_286
+\bibitem{SC26} Sarri, Erd et al. The JUICE Spacecraft System Design. Space Science Reviews, 2026. doi:10.1007/s11214-026-01289-4
+\bibitem{M23} W. Martens et al. SALTO: An expert-informed global trajectory design and optimisation toolkit. ESA GNC-ICATT, 2023.
+\bibitem{BA24} D. Basso, A. Rocchi, A. Boutonnet et al. Interplanetary transfers by the automatic search of Earth and Earth/Moon resonant arcs. IAF Astrodynamics Symposium, 2024. doi:10.52202/078368-0065
+\bibitem{GO90} R. H. Gooding. A procedure for the solution of Lambert's orbital boundary-value problem. Celestial Mechanics and Dynamical Astronomy, 1990. doi:10.1007/BF00049511
+\bibitem{IZ15} D. Izzo. Revisiting Lambert's problem. Celestial Mechanics and Dynamical Astronomy, 2014. doi:10.1007/s10569-014-9587-y
+\bibitem{LH68} P. M. Lion, M. Handelsman. Primer vector on fixed-time impulsive trajectories. AIAA Journal, 1968. doi:10.2514/3.4452
+\bibitem{PA21} R. S. Park et al. The JPL Planetary and Lunar Ephemerides DE440 and DE441. The Astronomical Journal, 2021. doi:10.3847/1538-3881/abd414
+\end{thebibliography}
+\end{document}

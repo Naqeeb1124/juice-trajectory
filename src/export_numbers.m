@@ -1,0 +1,67 @@
+function export_numbers()
+root = setup_project();
+load_kernels();
+f = fopen(fullfile(root, 'docs', 'numbers.tex'), 'w');
+put = @(name, format, varargin) fprintf(f, ['\\newcommand{\\%s}{' format '}\n'], name, varargin{:});
+flight = make_flight_plan();
+files = dir(fullfile(root, 'build', 'monte_carlo', 'flight_*.mat'));
+R = cell(1, numel(files));
+for k = 1:numel(files)
+    q = load(fullfile(files(k).folder, files(k).name));
+    R{k} = q.r;
+end
+good = cellfun(@(r) isstruct(r) && ~isnan(r.encounter(end).time), R);
+put('mcRuns', '%d', numel(R));
+put('mcReached', '%d', nnz(good));
+G = [R{good}];
+total = 1e3 * [G.total_dv] - 1e3 * norm(flight.planned_dv);
+put('mcMean', '%.1f', mean(total));
+put('mcNinetyFive', '%.1f', prctile(total, 95));
+put('mcNinetyNine', '%.1f', prctile(total, 99));
+names = {'Moon', 'Venus', 'EarthTwo', 'EarthThree', 'Jupiter'};
+index = [1 3 4 5 6];
+for e = 1:5
+    b = cell2mat(arrayfun(@(r) r.encounter(index(e)).bplane_error, G, 'UniformOutput', false));
+    miss = vecnorm(b(1:2, :), 2, 1);
+    put(['miss' names{e} 'Median'], '%.1f', median(miss));
+    put(['miss' names{e} 'High'], '%.1f', prctile(miss, 99));
+    if e < 5
+        s = find(flight.slot_target == e + 1, 1);
+        v = arrayfun(@(r) 1e3 * norm(r.burns(s, 3:5)), G);
+        put(['clean' names{e} 'Mean'], '%.1f', mean(v));
+        put(['clean' names{e} 'High'], '%.1f', prctile(v, 99));
+    end
+end
+perigee = arrayfun(@(r) r.encounter(2).altitude, G);
+put('perigeeMean', '%.0f', mean(perigee));
+put('perigeeSpread', '%.0f', std(perigee));
+put('perigeeLowest', '%.0f', min(perigee));
+S = load(fullfile(root, 'build', 'flight_nominal.mat'));
+d = arc_differences(S.r, flight);
+put('nominalTotal', '%.1f', 1e3 * S.r.total_dv);
+put('nominalWorst', '%.2f', max(d));
+put('nominalOthers', '%.3f', max(d(d < max(d))));
+S = load(fullfile(root, 'build', 'flight_open.mat'));
+moon = S.r.encounter(1);
+if isnan(moon.time)
+    put('openMoon', '%.0f', moon.distance_at_plan);
+else
+    put('openMoon', '%.0f', norm(moon.bplane_error(1:2)));
+end
+put('openJupiter', '%.0f', S.r.encounter(end).distance_at_plan / 1e6);
+S = load(fullfile(root, 'build', 'flight_closed.mat'));
+put('closedTotal', '%.1f', 1e3 * S.r.total_dv);
+if isfile(fullfile(root, 'build', 'certified.mat'))
+    C = load(fullfile(root, 'build', 'certified.mat'));
+    H = C.c.history;
+    base = sqrt(2 * C.p.mu(5) * (1 / C.p.jupiter_periapsis - 1 / (254 * 71492)));
+    put('certUpper', '%.6f', C.c.upper);
+    put('certLower', '%.6f', max(H(:, 2)));
+    put('certGap', '%.0f', 1e3 * (C.c.upper - max(H(:, 2))));
+    put('certCell', '%.4g', H(end, 1));
+    put('certCells', '%.1f', sum(H(end, 4:7)) / 1e6);
+    put('certRadius', '%.3f', C.r.radius_seconds);
+    put('certTotal', '%.1f', 1e3 * (C.c.upper - base));
+end
+fclose(f);
+end

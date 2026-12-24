@@ -1,89 +1,90 @@
-# JUICE trajectory reconstruction
+# JUICE from physics alone
 
-Reconstruction of the interplanetary cruise of ESA's JUICE (Jupiter Icy Moons Explorer) with a reduced-order model: Lambert arcs joined by deep-space maneuvers (MGA-1DSM), anchored to the spacecraft's SPICE ephemeris and fitted with `fmincon`.
+This project rebuilds the cruise of ESA's JUICE spacecraft, from launch in 2023 to Jupiter in 2031, from physics and published mission constraints. It designs the trajectory in MATLAB and then flies it in Simulink with navigation errors and correction manoeuvres.
 
-![Reconstructed JUICE trajectory](docs/trajectory.png)
+The spacecraft ephemeris is never an input to the design or the flight. Only the `validation` folder reads it, and a test fails if any other file does.
 
-The full write-up, with every derivation, is in [`docs/juice_reconstruction_report.pdf`](docs/juice_reconstruction_report.pdf).
+The full derivations, results and limits are in [docs/report.pdf](docs/report.pdf).
 
-## What it does
-
-**Phase A, truth extraction (`matlab/phaseA.m`).** Loads the JUICE spacecraft SPK and planetary kernels through MICE, checks the SPK coverage window, and extracts the encounter epochs and the heliocentric states around each one. Sampling times are clamped to the coverage window, which removes the `SPKINSUFFDATA` failures that appear when a state is requested just outside it.
-
-**Phase B, reconstruction (`matlab/phaseB.m`).** Models the cruise as five legs:
-
-| Event | Body | UTC epoch |
-|---|---|---|
-| Launch | Earth | 2023-04-14 12:45:00 |
-| Lunar-Earth gravity assist | Earth | 2024-08-20 21:56:12 |
-| Venus gravity assist | Venus | 2025-08-31 05:28:49 |
-| Earth gravity assist 2 | Earth | 2026-09-28 11:44:55 |
-| Earth gravity assist 3 | Earth | 2029-01-17 18:34:08 |
-| Arrival | Jupiter barycenter | 2031-07-21 06:30:37 |
-
-Each leg is two heliocentric Lambert arcs separated by one deep-space maneuver at time fraction `alpha_i` of the leg. The maneuver position is taken from the SPICE ephemeris, so the model error is confined to timing and velocity discontinuities. The five fractions are found with `fmincon` (SQP), minimising the maneuver impulses plus the weighted mismatch in arrival excess velocity.
-
-Parts of the implementation that mattered:
-
-- **Lambert solver.** Universal variables with Stumpff functions. The time-of-flight root is bracketed first and then passed to `fzero`, and invalid geometry returns a failure flag instead of `NaN`.
-- **Short way or long way.** Both branches are solved and the one that better matches the reference velocity is kept. A sign test on the cross product only works for near-planar transfers.
-- **Guard against corner solutions.** A maneuver closer than 20 days to either end of its leg is rejected, which stops the optimizer from pushing `alpha` to a bound and producing 20 to 30 km/s excess velocities.
-- **Flyby check.** For each gravity assist the turning angle between inbound and outbound excess velocity gives the periapsis radius the hyperbola needs, and from it the required flyby altitude.
+![Trajectory](results/figures/trajectory.png)
 
 ## Results
 
-Flyby feasibility of the reconstructed trajectory (Table 2 of the report):
+RESULTS_TABLE
 
-| Flyby | V∞ in (km/s) | V∞ out (km/s) | Magnitude mismatch (km/s) | Turning angle (deg) | Required altitude (km) |
-|---|---|---|---|---|---|
-| Lunar-Earth | 3.805 | 3.312 | 0.493 | 80.24 | 10,996 |
-| Venus | 7.135 | 7.117 | 0.018 | 42.79 | 5,088 |
-| Earth 2 | 10.919 | 10.912 | 0.008 | 21.00 | 8,633 |
-| Earth 3 | 10.887 | 10.968 | 0.080 | 26.53 | 4,831 |
+## What was derived, assumed and only used for checking
 
-Arrival at Jupiter: V∞ = 8.573 km/s, which is 2.705 km/s away from the reference. One maneuver on the long Earth-to-Jupiter leg is not enough to match the arrival; see "Limitations" below.
+**Derived and written here**
 
-## Repository layout
+- Multi-revolution Lambert solver with a fixed revolution count and branch
+- Flyby geometry and the combined Moon and Earth flyby
+- Search over dates, revolutions, branches and planet sequences
+- N-body equations of motion, state transition matrix and integrator
+- Two-sided multiple shooting with exact derivatives
+- Primer vector and finite burns
+- Tracking model, square-root filter and guidance
+- Interval arithmetic and the certified search
 
-| Path | Contents |
-|---|---|
-| `matlab/phaseA.m` | Truth extraction from the JUICE SPK |
-| `matlab/phaseB.m` | MGA-1DSM reconstruction, optimization, flyby check, plots |
-| `matlab/main_juice_esa_truth_final.m` | Plots the reference trajectory straight from the SPK |
-| `matlab/main_juice_animation.m` | Animation of the cruise with the planets |
-| `matlab/main_juice.m`, `juice_objective.m`, `solve_lambert.m`, `plot_trajectory.m` | Earlier, simpler model: an Earth-Venus-Earth-Earth-Jupiter multiple-gravity-assist search with powered flybys and no deep-space maneuvers |
-| `python/tisserand_evemej.py` | Tisserand-graph estimate of an Earth-Venus-Earth-Mars-Earth-Jupiter sequence with circular, coplanar planets |
-| `docs/` | Report (PDF) and the trajectory figure |
+**Taken from data or papers**
+
+- Planet and Moon positions and masses: JPL DE440
+- Launcher limits, minimum altitudes, perihelion limit, engine, mass: ESA papers cited in the report
+- Tracking noise, manoeuvre errors and correction slots: ESA navigation papers
+- For the FIXED design only: launch day, planned lunar altitude of 750 km and planet sequence
+
+**Assumed**
+
+- Escape declination between -8 and +2 degrees. The centre is published. The width is not.
+- Solar pressure from a flat 85 m2 array facing the Sun with coefficient 1.3
+- Launch injection error of 1 m/s per axis at perigee
+- Signals without light time or media delays, because truth and filter share the same model
+- Capture orbit of 14 by 240 Jupiter radii to price the arrival speed
+
+**Only used for checking**
+
+- pykep: Lambert arcs, flybys and totals of the search
+- GMAT: n-body arcs with the same force terms
+- CasADi with IPOPT: a second optimiser for the final trajectories
+- JUICE spacecraft kernel: comparison with the flown trajectory
+
+## Correction to an earlier claim
+
+An earlier version of this repository reported a 2.7 km/s mismatch in the arrival V-infinity at Jupiter. That comparison was wrong. Its reference, 11.28 km/s, was the speed relative to Jupiter two days before arrival, deep in the gravity field. The V-infinity from the hyperbolic energy is 5.749 km/s. Measured against that value, the old model arrived 2.8 km/s too fast.
 
 ## Running it
 
-Requirements: MATLAB with the Optimization Toolbox, and [MICE](https://naif.jpl.nasa.gov/naif/toolkit_MATLAB.html) (the MATLAB interface to the SPICE toolkit) on the MATLAB path.
+Requirements: MATLAB R2024b with Simulink, Stateflow, MATLAB Coder, Optimization, Global Optimization and Parallel Computing toolboxes, a C compiler, [MICE](https://naif.jpl.nasa.gov/naif/toolkit_MATLAB.html) and CasADi 3.8.
 
-Kernels are not included. Download them into a `kernels/` folder at the root of this repository, sorted into `lsk/`, `pck/` and `spk/` subfolders. To keep them elsewhere, change `root_path` (or `kernel_path`) at the top of each script.
+1. Put MICE on the path or set `MICE_ROOT`. Put CasADi on the path.
+2. Download these kernels.
 
-| Kernel | Source |
+| File | Folder | Source |
+|---|---|---|
+| `naif0012.tls` | `kernels/lsk` | [NAIF](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/) |
+| `pck00011.tpc`, `gm_de440.tpc` | `kernels/pck` | [NAIF](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/) |
+| `de440.bsp` | `kernels/spk` | [NAIF](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/) |
+| newest `juice_orbc_*.bsp` | `validation/kernels` | [ESA](https://spiftp.esac.esa.int/data/SPICE/JUICE/kernels/spk/) |
+
+3. Run everything, or name the stages you want:
+
+```matlab
+run_all
+run_all({'stage1', 'tests'})
+```
+
+## Layout
+
+| Folder | Contents |
 |---|---|
-| `naif0012.tls`, `pck00011.tpc`, `gm_de431.tpc`, `de432s.bsp` | [NAIF generic kernels](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/) |
-| `juice_orbc_000100_230414_310721_v01.bsp` | [ESA SPICE Service, JUICE kernels](https://spiftp.esac.esa.int/data/SPICE/JUICE/kernels/spk/) |
-| `de440.bsp`, `pck00010.tpc`, `jup365.bsp` (only for `main_juice.m`) | NAIF generic kernels |
+| `src/lambert`, `src/flyby`, `src/ephemeris`, `src/dynamics` | basic mechanics |
+| `src/design` | search over dates and sequences |
+| `src/shooting`, `src/optimal` | n-body optimisation, primer vector, finite burns |
+| `src/certified` | interval arithmetic and the certified search |
+| `simulink` | flight model, its builder, guidance, navigation, Monte Carlo, replay |
+| `validation` | the only code that reads the spacecraft kernel |
+| `tests` | unit tests |
+| `results` | reference trajectories, figures, tables, replay video |
 
-Then run `phaseA` followed by `phaseB` in MATLAB. The Python script needs only the standard library: `python python/tisserand_evemej.py`.
+## Licence
 
-## Limitations
-
-- The Jupiter arrival mismatch is large (2.7 km/s). One maneuver on the long Earth-to-Jupiter leg is not enough.
-- The Lambert solver handles single-revolution transfers only.
-- Flybys are patched conics. The Lunar-Earth gravity assist is treated as one Earth flyby.
-
-## Roadmap
-
-- [ ] Two deep-space maneuvers on the Earth-to-Jupiter leg
-- [ ] Let the maneuver position move within a small bound instead of pinning it to the ephemeris
-- [ ] Multi-revolution Lambert solver
-- [ ] Constrain outbound excess velocity at every flyby inside the optimization, not only in the check afterwards
-- [ ] Python port with SpiceyPy, so the pipeline runs without MATLAB
-- [ ] Compare the fitted maneuvers with the published mission design
-
-## Context
-
-Individual project, Aerospace Engineering, Zewail City of Science and Technology (January 2026). More of my work: [portfolio](https://naqeeb1124.github.io/abdelrahman-portfolio/).
+MIT. See [LICENSE](LICENSE).
