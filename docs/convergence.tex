@@ -1,10 +1,10 @@
 \textbf{Solver choice.} The errors-off flight was repeated with two solvers and three tolerances. The table gives the difference from the MATLAB propagator between manoeuvres. From a tolerance of $10^{-10}$ both solvers reach the same 6 m, so I use \texttt{ode113} with $10^{-12}$.
 
 \begin{center}\begin{tabular}{lrrrr}\toprule solver & tolerance & largest (km) & median (km) & run time (s)\\ \midrule
-ode45 & $10^{-8}$ & 0.01545 & 1.102e-05 & 89\\
-ode45 & $10^{-10}$ & 0.006238 & 9.116e-06 & 91\\
-ode45 & $10^{-12}$ & 0.006232 & 7.36e-06 & 90\\
-ode113 & $10^{-8}$ & 0.2927 & 0.0005047 & 83\\
-ode113 & $10^{-10}$ & 0.006236 & 5.665e-05 & 83\\
-ode113 & $10^{-12}$ & 0.00623 & 7.711e-06 & 83\\
+ode45 & $10^{-8}$ & 0.01821 & 1e-05 & 90\\
+ode45 & $10^{-10}$ & 0.006238 & 1.848e-05 & 90\\
+ode45 & $10^{-12}$ & 0.006232 & 6.414e-06 & 90\\
+ode113 & $10^{-8}$ & 0.2927 & 0.0005047 & 24\\
+ode113 & $10^{-10}$ & 0.006236 & 5.583e-05 & 24\\
+ode113 & $10^{-12}$ & 0.00623 & 4.782e-06 & 25\\
 \bottomrule\end{tabular}\end{center}

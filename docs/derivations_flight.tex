@@ -50,6 +50,12 @@ Let $\hat{\mathbf S}$ be the incoming asymptote, $\hat{\mathbf T}=\hat{\mathbf S
 \Delta\mathbf v\leftarrow\Delta\mathbf v-M_v^{-1}\left[\mathbf m(\Delta\mathbf v)-\mathbf m^*\right].
 \end{equation}
 
+\textbf{Paths that enter the planet.} Errors can leave a path that enters the planet at the next flyby. Newton's method normally evaluates $\mathbf m$ at the planned flyby time $t^*$. On such a path the state at $t^*$ has passed through the inside of the planet. The $J_2$ acceleration grows as $r^{-4}$ there. In one flight it raised the orbital energy from 60 to 632 km$^2$/s$^2$ at 220 km from the centre of the Earth. The hyperbola read from that state is wrong, and Newton's method fails. The vector $\mathbf B$ depends only on the incoming asymptote, so it can be read before the encounter. If the periapsis is below the surface, I evaluate it at $t_a=t^*-\tau$:
+\begin{equation}
+\mathbf m=\left(\mathbf B\cdot\hat{\mathbf T},\ \mathbf B\cdot\hat{\mathbf R},\ t_p\right)\Big|_{\mathbf y(t_a)},\qquad t_p|_{t^*}=t_p|_{t_a}-\tau .
+\end{equation}
+The Sun still bends the path between $t_a$ and $t^*$, so $\tau$ must be short. On the planned path the error of $\mathbf B$ at the Earth in 2029 is 13,200 km with $\tau=5$ days. With $\tau=1$ day it is at most 180 km at Venus and the Earth. At the Moon $\tau=0.1$ day gives 8 km. These errors are smaller than the height of the planned periapsis above the surface. The first steps therefore bring the path above the surface. The last steps use the state at $t^*$ again. A result counts as converged only if its path stays above the surface.
+
 Exact targets fix the place and time of arrival but leave an error in $\mathbf v_\infty$. The next flyby passes this error on. With exact targets the corrections cost 429 m/s in one flight. So guidance also chooses where to aim. Let $\Delta\mathbf v_1$ be the present burn and $\Delta\mathbf v_2(\Delta\mathbf v_1)$ the clean-up after the next flyby that restores the following target. Both are computed with full propagation through the flyby. Let $\Phi_2$ map the present velocity to the state at the clean-up and let $M_2$ be the target sensitivity there. Then
 \begin{equation}
 D=\frac{\partial\Delta\mathbf v_2}{\partial\Delta\mathbf v_1}=-M_{2,v}^{-1}M_2\Phi_2\begin{bmatrix}0\\I\end{bmatrix},\qquad
