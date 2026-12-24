@@ -39,7 +39,7 @@ put('perigeeLowest', '%.0f', min(perigee));
 S = load(fullfile(root, 'build', 'flight_nominal.mat'));
 d = arc_differences(S.r, flight);
 put('nominalTotal', '%.1f', 1e3 * S.r.total_dv);
-put('nominalWorst', '%.2f', max(d));
+put('nominalWorst', '%.3f', max(d));
 put('nominalOthers', '%.3f', max(d(d < max(d))));
 S = load(fullfile(root, 'build', 'flight_open.mat'));
 moon = S.r.encounter(1);
@@ -68,7 +68,7 @@ file = fullfile(root, 'results', 'solver_convergence.csv');
 f = fopen(fullfile(root, 'docs', 'convergence.tex'), 'w');
 if isfile(file)
     T = readtable(file);
-    fprintf(f, '\\textbf{Solver choice.} The errors-off flight was repeated with two solvers and three tolerances. The table gives the difference from the MATLAB propagator between manoeuvres.\n\n');
+    fprintf(f, '\\textbf{Solver choice.} The errors-off flight was repeated with two solvers and three tolerances. The table gives the difference from the MATLAB propagator between manoeuvres. From a tolerance of $10^{-10}$ both solvers reach the same 6 m, so I use \\\\texttt{ode113} with $10^{-12}$.\n\n');
     fprintf(f, '\\begin{center}\\begin{tabular}{lrrrr}\\toprule solver & tolerance & largest (km) & median (km) & run time (s)\\\\ \\midrule\n');
     for k = 1:height(T)
         fprintf(f, '%s & $10^{%d}$ & %.4g & %.4g & %.0f\\\\\n', T.solver{k}, round(log10(T.relative_tolerance(k))), T.largest_arc_difference_km(k), T.median_arc_difference_km(k), T.run_seconds(k));

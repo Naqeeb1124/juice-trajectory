@@ -64,7 +64,8 @@ ESA's dates appear without being supplied. The flybys fall on 19 to 20 August 20
 \subsection{Stage 3: full dynamics}
 
 \begin{center}
-\begin{tabular}{lccc}
+\small
+\begin{tabular}{@{}l>{\raggedright}p{4.1cm}>{\raggedright}p{4.3cm}p{4.3cm}@{}}
 \toprule
  & FREE & FIXED & flown (ESA)\\
 \midrule
@@ -118,7 +119,7 @@ GMAT needs ICRF axes for these comparisons. Its MJ2000 axes differ from the SPIC
 
 \section{Results of the flight}
 
-\textbf{Errors off.} The Simulink flight matches the MATLAB propagator to \nominalWorst{} km on the arc that contains the Moon and Earth flybys and to \nominalOthers{} km or better on all others. The gate was 1 km. The flight uses \nominalTotal{} m/s.
+\textbf{Errors off.} The Simulink flight matches the MATLAB propagator to \nominalWorst{} km or better on every arc between manoeuvres. The gate was 1 km. The flight uses \nominalTotal{} m/s. This comparison uses the same sequence of integration centres in both programs. The arc through the Moon and Earth flybys is sensitive to that choice. With the Sun as the only centre the difference is 0.30 km, and with the Earth as the only centre it is 1.02 km. The equations about a centre use point masses for the motion of that centre. The Moon and the Earth in DE440 also feel the shape of the Earth, and the double flyby magnifies the difference. The solver error itself is a few metres.
 
 \textbf{Open loop.} With an injection error of 1 m/s per axis and no corrections, the spacecraft misses the lunar aim point by \openMoon{} km. It is \openJupiter{} million km from Jupiter at the planned arrival. This gate had to fail, and it did.
 
@@ -150,7 +151,7 @@ Jupiter 2031 & \missJupiterMedian & \missJupiterHigh & & & & \\
 
 The box has 96 days for each of the first three dates, 72 days for the fourth and 448 days for the arrival. It starts on 6 July 2024, 18 July 2025, 15 August 2026, 16 December 2028 and 3 January 2031. It excludes exact two-year Earth resonances, where Lambert's problem is singular.
 
-The best solution has dates 22 August 2024, 31 August 2025, 29 September 2026, 19 January 2029 and 20 September 2031. The Krawczyk test proves that an exact solution exists within \certRadius{} s of the numerical dates. Its cost is at most \certUpper{} km/s. The branch and bound proves that no trajectory in the box costs less than \certLower{} km/s. So no better solution can improve on the best one by more than \certGap{} m/s. The smallest cells are \certCell{} days wide.
+The best solution has dates 22 August 2024, 31 August 2025, 29 September 2026, 19 January 2029 and 20 September 2031. The Krawczyk test proves that an exact solution exists within \certRadius{} s of the numerical dates. Its cost is at most \certUpper{} km/s. The branch and bound proves that no trajectory in the box costs less than \certLower{} km/s. So no better solution can improve on the best one by more than \certGap{} m/s. The smallest cells are \certCell{} days wide. A separate scan of the whole box with steps of 0.4 to 1.5 days, which is not a proof, found no better route. Its best result is 5.4 m/s above the certified solution. The scan includes Jupiter transfers near 180 degrees, where the departure speed changes by several km/s within four days. The first search used steps of six days there and could have missed them.
 
 \begin{center}\includegraphics[width=0.62\textwidth]{certified}\\ \small The proved gap falls as the cells shrink.\end{center}
 
@@ -159,7 +160,8 @@ Limits of this proof: it holds for the patched-conic model, the ballistic part f
 \section{Comparison with the flown trajectory}
 
 \begin{center}
-\begin{tabular}{lrrrrrr}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
  & \multicolumn{3}{c}{FIXED} & \multicolumn{3}{c}{FREE}\\
 Flyby & time (h) & altitude (km) & B-plane (km) & time (h) & altitude (km) & B-plane (km)\\
@@ -177,7 +179,7 @@ Values are design minus flown. The lunar altitude of FIXED was given. The median
 
 \begin{center}\includegraphics[width=0.78\textwidth]{validation}\end{center}
 
-\textbf{Why the designs differ.} The objective here prices arrival speed with one capture orbit. ESA optimised the arrival together with the tour of the moons. This moves the arrival by three to four weeks and the last flybys by about a day. The altitude difference at Earth in 2024 follows from the earlier lunar passage.
+\textbf{Why the designs differ.} The objective here prices arrival speed with one capture orbit. ESA optimised the arrival together with the tour of the moons. This is the likely reason why the arrival differs by three to four weeks and the last flybys by about a day. I did not test it by adding the tour. The altitude at Earth in 2024 differs together with the lunar passage time. I did not isolate its cause.
 
 \textbf{Force model alone.} Starting from flown states, the drift between burns is 200 km to 13,500 km over 100 to 470 days with the design value of solar pressure. The residual acceleration shows an effective area to mass of 0.008 m$^2$/kg until September 2025, against 0.0186 in the design. ESA reports that the arrays were tilted by 70 degrees in the inner cruise \cite{S25}. With the measured value the drift falls to between 6 and 640 km in eight of ten arcs and below 3000 km in the other two. The design value was not changed, because that would tune the model to the validation data.
 

@@ -10,7 +10,22 @@ The full derivations, results and limits are in [docs/report.pdf](docs/report.pd
 
 ## Results
 
-RESULTS_TABLE
+| | FREE: physics and constraints | FIXED: ESA launch day and lunar altitude | Flown |
+|---|---|---|---|
+| Launch | 21 Aug 2023 | 14 Apr 2023 (given) | 14 Apr 2023 |
+| Main burns | 103 and 63 m/s | 218 m/s on 18 Nov 2023 | 197 and 10.5 m/s in Nov 2023 |
+| Moon | 19 Aug 2024 12:08 | 19 Aug 2024 20:53 | 19 Aug 2024 21:15 |
+| Venus | 31 Aug 2025, 5102 km | 31 Aug 2025, 5106 km | 31 Aug 2025, 5088 km |
+| Earth | 29 Sep 2026, 8628 km | 29 Sep 2026, 8627 km | 28 Sep 2026, 8639 km |
+| Earth | 18 Jan 2029, 4703 km | 19 Jan 2029, 4732 km | 17 Jan 2029, 4633 km |
+| Jupiter | 7 Aug 2031, 5.72 km/s | 19 Aug 2031, 5.71 km/s | 21 Jul 2031, 5.75 km/s |
+
+- In the search, the two best launch dates are 15 August and 7 April 2023. ESA planned 11 August as backup and 5 April as baseline.
+- With all errors on, 120 of 120 Simulink flights reach Jupiter. Corrections cost 30 m/s on average and 68 m/s at 99 percent.
+- Without corrections, a launch error of 1 m/s per axis misses the Moon by 287,000 km and Jupiter by 630 million km.
+- An interval search proves that no route in a stated box of dates improves on the best patched-conic solution by more than 128 m/s.
+
+A replay of one flight is in [results/juice_flight_replay.mp4](results/juice_flight_replay.mp4).
 
 ## What was derived, assumed and only used for checking
 

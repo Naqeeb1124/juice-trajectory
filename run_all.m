@@ -39,7 +39,8 @@ for k = 1:numel(stages)
             monte_carlo(120, 0, 'monte_carlo');
             replay_flight('flight_closed.mat', fullfile(root, 'results', 'juice_flight_replay.mp4'));
         case 'certified'
-            run_certified_search(1 / 64);
+            run_certified_search(1 / 256);
+            scan_box();
         case 'validation'
             addpath(fullfile(root, 'validation'));
             validate_design();

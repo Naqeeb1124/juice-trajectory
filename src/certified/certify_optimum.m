@@ -86,7 +86,7 @@ parfor (q = 1:m, p.workers)
         R{b} = w(~fold, :);
         C{b} = s(~fold, :);
         if any(fold)
-            pieces = 12;
+            pieces = 24;
             f = s(fold, :);
             for g = 1:pieces
                 w = rows_of(p, k, f, h, legs(b, :), [g pieces]);
