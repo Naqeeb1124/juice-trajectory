@@ -3,24 +3,12 @@ here = fileparts(mfilename('fullpath'));
 addpath(fileparts(here));
 root = setup_project();
 load_kernels();
-files = dir(fullfile(here, 'kernels', 'juice_orbc_*.bsp'));
-cspice_furnsh(fullfile(here, 'kernels', files(end).name));
+[truth, relative] = flown_encounters();
 E = load('ephemeris.mat', 'mu', 'radius');
 names = {'Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter'};
-ids = {'10', '199', '299', '399', '301', '4', '5'};
-guess = {'2024-08-19T21:14:55', '2024-08-20T21:56:14', '2025-08-31T05:28:51', '2026-09-28T11:45:12', '2029-01-17T18:33:18'};
-body = [5 4 3 4 4];
-truth = struct('t', {}, 'altitude', {}, 'vinf', {}, 'bplane', {});
-fprintf('spacecraft ephemeris %s\n', files(end).name);
+body = [truth.body];
 for k = 1:5
-    t0 = cspice_str2et(guess{k});
-    f = @(t) norm(relative(t, ids{body(k)}));
-    t = fminbnd(f, t0 - 3600, t0 + 3600, optimset('TolX', 1e-3));
-    [r, v] = relative(t, ids{body(k)});
-    y = [r; v];
-    b = bplane_target(y, E.mu(body(k)));
-    truth(k) = struct('t', t, 'altitude', norm(r) - E.radius(body(k)), 'vinf', sqrt(dot(v, v) - 2 * E.mu(body(k)) / norm(r)), 'bplane', b(1:2));
-    fprintf('  ESA %-6s %s altitude %9.1f km V-infinity %.4f km/s\n', names{body(k)}, cspice_et2utc(t, 'C', 0), truth(k).altitude, truth(k).vinf);
+    fprintf('  ESA %-6s %s altitude %9.1f km V-infinity %.4f km/s\n', names{body(k)}, cspice_et2utc(truth(k).t, 'C', 0), truth(k).altitude, truth(k).vinf);
 end
 for name = {'fixed', 'free'}
     S = load(fullfile(root, 'results', ['reference_' name{1} '.mat']));
@@ -36,12 +24,14 @@ for name = {'fixed', 'free'}
         states{end + 1} = to_center(sol.states(:, j), sol.events(j).t, 1, sol.events(j).body);
         times(end + 1) = sol.events(j).t;
     end
+    table_rows = zeros(5, 4);
     for k = 1:5
         y = states{k};
         b = bplane_target(y, E.mu(body(k)));
         vinf = sqrt(dot(y(4:6), y(4:6)) - 2 * E.mu(body(k)) / norm(y(1:3)));
+        table_rows(k, :) = [(times(k) - truth(k).t) / 3600, norm(y(1:3)) - E.radius(body(k)) - truth(k).altitude, 1e3 * (vinf - truth(k).vinf), norm(b(1:2) - truth(k).bplane(1:2))];
         fprintf('  %-6s time error %8.2f h altitude %9.1f km error %8.1f km V-infinity error %+.4f km/s B-plane error %8.1f km\n', names{body(k)}, ...
-            (times(k) - truth(k).t) / 3600, norm(y(1:3)) - E.radius(body(k)), norm(y(1:3)) - E.radius(body(k)) - truth(k).altitude, vinf - truth(k).vinf, norm(b(1:2) - truth(k).bplane));
+            (times(k) - truth(k).t) / 3600, norm(y(1:3)) - E.radius(body(k)), norm(y(1:3)) - E.radius(body(k)) - truth(k).altitude, vinf - truth(k).vinf, norm(b(1:2) - truth(k).bplane(1:2)));
     end
     ref = reference_from_solution(sol, S.options, 0.2);
     t = max(ref.t(1), cspice_str2et('2023-04-15T00:00:00')):86400:min(ref.t(end), cspice_str2et('2031-07-18T00:00:00'));
@@ -58,7 +48,7 @@ for name = {'fixed', 'free'}
     end
     fprintf('  position error over cruise: median %.3e km (%.4f AU), largest %.3e km (%.4f AU) on %s\n', median(error_km), median(error_km) / 149597870.7, ...
         max(error_km), max(error_km) / 149597870.7, cspice_et2utc(t(find(error_km == max(error_km), 1)), 'C', 0));
-    save(fullfile(root, 'build', ['position_error_' name{1} '.mat']), 't', 'error_km');
+    save(fullfile(root, 'build', ['position_error_' name{1} '.mat']), 't', 'error_km', 'table_rows');
 end
 fprintf('Jupiter arrival from hyperbolic energy\n');
 arrival = cspice_str2et('2031-07-21T06:30:37');
@@ -82,10 +72,4 @@ for k = 1:size(arcs, 1)
     end
     fprintf('  %s to %s drift %.1f km (without solar pressure %.1f km)\n', arcs{k, 1}, arcs{k, 2}, drift);
 end
-end
-
-function [r, v] = relative(t, center)
-s = cspice_spkezr('-28', t, 'ECLIPJ2000', 'NONE', center);
-r = s(1:3);
-v = s(4:6);
 end
