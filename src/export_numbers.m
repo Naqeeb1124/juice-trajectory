@@ -71,7 +71,7 @@ if isfile(fullfile(root, 'build', 'certified.mat'))
     base = sqrt(2 * C.p.mu(5) * (1 / C.p.jupiter_periapsis - 1 / (254 * 71492)));
     put('certUpper', '%.6f', C.c.upper);
     put('certLower', '%.6f', max(H(:, 2)));
-    put('certGap', '%.0f', 1e3 * (C.c.upper - max(H(:, 2))));
+    put('certGap', '%.2f', 1e3 * (C.c.upper - max(H(:, 2))));
     put('certCell', '%.4g', H(end, 1));
     put('certCells', '%.1f', sum(H(end, 4:7)) / 1e6);
     put('certRadius', '%.3f', C.r.radius_seconds);
@@ -130,5 +130,16 @@ else
     text = [text sprintf('The largest saving is %.2f m/s.', gain)];
 end
 fprintf(f, '\\newcommand{\\otherLegsText}{%s}\n', text);
+S = load(fullfile(root, 'build', 'arrival_explained.mat'));
+before = S.summary(1, :);
+after = S.summary(2, :);
+fprintf(f, '\\newcommand{\\arrivalExtra}{%.1f}\n', after(1) + after(3) - before(1) - before(3));
+fprintf(f, '\\newcommand{\\arrivalBefore}{%.0f}\n\\newcommand{\\arrivalAfter}{%.1f}\n', max(abs(S.table_rows(:, 1))), max(abs(S.table_rows(:, 2))));
+fprintf(f, '\\newcommand{\\arrivalRows}{Cruise burns (m/s) & %.1f & %.1f & 208.0\\\\ Arrival V-infinity (km/s) & %.3f & %.3f & 5.749\\\\ ', before(1), after(1), before(2), after(2));
+labels = {'Moon 2024', 'Venus 2025', 'Earth 2026', 'Earth 2029'};
+for k = 1:4
+    fprintf(f, '%s, time error (h) & $%+.1f$ & $%+.1f$ & \\\\ ', labels{k}, S.table_rows(k, :));
+end
+fprintf(f, '}\n');
 fclose(f);
 end

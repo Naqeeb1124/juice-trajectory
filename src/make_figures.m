@@ -11,6 +11,7 @@ primer_figure(root, out);
 correction_figure(root, out);
 filter_figure(root, out);
 bound_figure(root, out);
+arrival_figure(root, out);
 end
 
 function c = palette()
@@ -212,8 +213,31 @@ gap = 1e3 * (S.c.upper - H(:, 2));
 [f, a] = canvas(12, 7);
 plot(a, H(:, 1), gap, '-o', 'Color', c.blue, 'LineWidth', 1.5, 'MarkerFaceColor', c.blue, 'MarkerEdgeColor', 'w', 'MarkerSize', 7);
 set(a, 'XScale', 'log', 'YScale', 'log', 'XDir', 'reverse', 'XMinorGrid', 'off', 'YMinorGrid', 'off');
-text(a, H(end, 1), gap(end), sprintf('%.0f m/s ', gap(end)), 'HorizontalAlignment', 'right', 'VerticalAlignment', 'top', 'FontSize', 9, 'Color', c.ink);
+text(a, H(end, 1), gap(end), sprintf('%.2f m/s ', gap(end)), 'HorizontalAlignment', 'right', 'VerticalAlignment', 'top', 'FontSize', 9, 'Color', c.ink);
 xlabel(a, 'cell size (days)');
 ylabel(a, 'proved gap to the best solution (m/s)');
 finish(f, out, 'certified');
+end
+
+function arrival_figure(root, out)
+file = fullfile(root, 'build', 'arrival_sweep.mat');
+if ~isfile(file)
+    return
+end
+c = palette();
+S = load(file);
+date = datetime(2000, 1, 1, 12, 0, 0) + seconds(S.rows(:, end));
+cost = S.rows(:, 2) + S.rows(:, 4);
+cost = cost - min(cost);
+[f, a] = canvas(13, 6.5);
+plot(a, date, cost, '-o', 'Color', c.blue, 'LineWidth', 1.5, 'MarkerFaceColor', c.blue, 'MarkerEdgeColor', 'w', 'MarkerSize', 6);
+flyby = datetime(2031, 7, 21);
+plot(a, [flyby flyby], [0 1.05 * max(cost)], '--', 'Color', c.soft, 'LineWidth', 1);
+text(a, flyby + days(1), max(cost), 'first Ganymede flyby, 21 July', 'FontSize', 9, 'Color', c.ink);
+[~, k] = min(cost);
+text(a, date(k), 0.06 * max(cost), 'FIXED design', 'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', 'FontSize', 9, 'Color', c.ink);
+ylim(a, [0 1.1 * max(cost)]);
+xlabel(a, 'arrival at Jupiter in 2031');
+ylabel(a, 'extra cost (m/s)');
+finish(f, out, 'arrival');
 end

@@ -23,6 +23,7 @@ for k = 1:numel(stages)
             run_nbody_design('night');
             run_nbody_design('day');
             run_nbody_design('fixed');
+            run_arrival_sweep();
         case 'stage4'
             refine_free_design();
             solve_finite_burns('fixed');
@@ -40,12 +41,13 @@ for k = 1:numel(stages)
             monte_carlo(120, 0, 'monte_carlo');
             replay_flight('flight_closed.mat', fullfile(root, 'results', 'juice_flight_replay.mp4'));
         case 'certified'
-            run_certified_search(1 / 256);
+            run_certified_search(1 / 512);
             scan_box();
         case 'validation'
             addpath(fullfile(root, 'validation'));
             validate_design();
             validate_flight();
+            explain_arrival();
             analyse_forces();
             explain_drift();
             plot_validation();
