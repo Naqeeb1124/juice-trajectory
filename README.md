@@ -21,7 +21,7 @@ The full derivations, results and limits are in [docs/report.pdf](docs/report.pd
 | Jupiter | 7 Aug 2031, 5.72 km/s | 19 Aug 2031, 5.71 km/s | 21 Jul 2031, 5.75 km/s |
 
 - In the search, the two best launch dates are 15 August and 7 April 2023. ESA planned 11 August as backup and 5 April as baseline.
-- With all errors on, 120 of 120 Simulink flights reach Jupiter. Corrections cost 30 m/s on average and 68 m/s at 99 percent.
+MCLINE
 - Without corrections, a launch error of 1 m/s per axis misses the Moon by 287,000 km and Jupiter by 630 million km.
 - An interval search proves that no route in a stated box of dates improves on the best patched-conic solution by more than 128 m/s.
 
@@ -44,7 +44,7 @@ A replay of one flight is in [results/juice_flight_replay.mp4](results/juice_fli
 
 - Planet and Moon positions and masses: JPL DE440
 - Launcher limits, minimum altitudes, perihelion limit, engine, mass: ESA papers cited in the report
-- Tracking noise, manoeuvre errors and correction slots: ESA navigation papers
+- Tracking noise, manoeuvre errors, correction slots and flyby accuracy limits: ESA navigation papers
 - For the FIXED design only: launch day, planned lunar altitude of 750 km and planet sequence
 
 **Assumed**
@@ -52,7 +52,9 @@ A replay of one flight is in [results/juice_flight_replay.mp4](results/juice_fli
 - Escape declination between -8 and +2 degrees. The centre is published. The width is not.
 - Solar pressure from a flat 85 m2 array facing the Sun with coefficient 1.3
 - Launch injection error of 1 m/s per axis at perigee
+- Corrections smaller than 5 mm/s are skipped
 - Signals without light time or media delays, because truth and filter share the same model
+- Guidance may move an aim point by at most 20 percent of the published accuracy at the Moon and 40 percent elsewhere
 - Capture orbit of 14 by 240 Jupiter radii to price the arrival speed
 
 **Only used for checking**
@@ -60,7 +62,7 @@ A replay of one flight is in [results/juice_flight_replay.mp4](results/juice_fli
 - pykep: Lambert arcs, flybys and totals of the search
 - GMAT: n-body arcs with the same force terms
 - CasADi with IPOPT: a second optimiser for the final trajectories
-- JUICE spacecraft kernel: comparison with the flown trajectory
+- JUICE spacecraft kernel: comparison of the designs and the Simulink flights with the flown trajectory
 
 ## Correction to an earlier claim
 
@@ -80,7 +82,7 @@ Requirements: MATLAB R2024b with Simulink, Stateflow, MATLAB Coder, Optimization
 | `de440.bsp` | `kernels/spk` | [NAIF](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/) |
 | newest `juice_orbc_*.bsp` | `validation/kernels` | [ESA](https://spiftp.esac.esa.int/data/SPICE/JUICE/kernels/spk/) |
 
-3. Run everything, or name the stages you want:
+3. Run everything, or name the stages you want. The report stage needs `pdflatex` for the PDF.
 
 ```matlab
 run_all
@@ -98,7 +100,7 @@ run_all({'stage1', 'tests'})
 | `simulink` | flight model, its builder, guidance, navigation, Monte Carlo, replay |
 | `validation` | the only code that reads the spacecraft kernel |
 | `tests` | unit tests |
-| `results` | reference trajectories, figures, tables, replay video |
+| `results` | reference trajectories, all local optima, all random flights, figures, replay video |
 
 ## Licence
 

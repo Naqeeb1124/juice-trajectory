@@ -9,6 +9,7 @@
 \setlength{\parindent}{0pt}
 \allowdisplaybreaks
 \input{numbers}
+\input{comparison}
 \title{JUICE from physics alone\\[4pt]\large Design in MATLAB, flight in Simulink, comparison with the flown trajectory}
 \author{Abdelrahman Alnaqeeb}
 \date{December 2026}
@@ -57,7 +58,7 @@ Best with two Venus flybys & 27 Feb 2023 & 268.1 & 1554.2 & Oct 2033\\
 \end{tabular}
 \end{center}
 
-ESA's dates appear without being supplied. The flybys fall on 19 to 20 August 2024, 31 August 2025, 29 September 2026 and 18 to 19 January 2029. When only the cruise burns count, the best launch moves to 16 August 2023 and the arrival to May 2031. The flyby dates change by at most four days. Automated searches at ESA and Politecnico di Milano had already reproduced these routes \cite{M23,BA24}.
+ESA's dates appear without being supplied. The flybys fall on 19 to 20 August 2024, 31 August 2025, 29 September 2026 and 18 to 19 January 2029. When only the cruise burns count, the best launch moves to 16 August 2023 and the arrival to May 2031. The flyby dates change by at most four days. A further search added one manoeuvre to each later leg of the four best designs. \otherLegsText{} Automated searches at ESA and Politecnico di Milano had already reproduced these routes \cite{M23,BA24}.
 
 \begin{center}\includegraphics[width=0.8\textwidth]{search}\\ \small Local optima of the search. Lines mark ESA's planned launch dates, which were not used.\end{center}
 
@@ -140,7 +141,25 @@ Jupiter 2031 & \missJupiterMedian & \missJupiterHigh & & & & \\
 \end{tabular}
 \end{center}
 
-\mcReached{} of \mcRuns{} flights reach Jupiter. All corrections together cost \mcMean{} m/s on average, \mcNinetyFive{} m/s at 95 percent and \mcNinetyNine{} m/s at 99 percent. ESA's four clean-ups add to 82.5 m/s at 99 percent \cite{B24}. The delivery error includes the deliberate shift of the aim point, so it is larger than the pure navigation error. The perigee after the Moon has a mean altitude of \perigeeMean{} km, a spread of \perigeeSpread{} km and a lowest value of \perigeeLowest{} km.
+\mcReached{} of \mcRuns{} flights reach Jupiter. All corrections together cost \mcMean{} m/s on average, \mcNinetyFive{} m/s at 95 percent and \mcNinetyNine{} m/s at 99 percent. ESA's four clean-ups add to 82.5 m/s at 99 percent \cite{B24}.
+
+\textbf{Delivery accuracy.} The gate asks for each flyby inside its published accuracy. ESA gives the 99 percent radial spread at closest approach \cite{B24}. The table compares it with the spread of the altitude around the plan in \mcRuns{} flights.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Flyby & 99\% spread (km) & ESA 99\% (km) & without the limit (km) & result\\
+\midrule
+Moon 2024 & \spreadMoon & 8.1 & 153.7 & \gateMoon\\
+Earth 2024 & \spreadEarthOne & 192.9 & 409.1 & \gateEarthOne\\
+Venus 2025 & \spreadVenus & 19.0 & 26.3 & \gateVenus\\
+Earth 2026 & \spreadEarthTwo & 16.1 & 7.1 & \gateEarthTwo\\
+Earth 2029 & \spreadEarthThree & 21.7 & 10.0 & \gateEarthThree\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+An earlier version of the guidance had no limit on the aim point. Its values are in the fourth column. It failed this gate at the Moon, at the Earth in 2024 and at Venus. The limit changed the mean correction cost from 30.4 m/s to \mcMean{} m/s. The lowest perigee after the Moon is \perigeeLowest{} km. The gate covers the radial direction, which decides safety. The time of closest approach is not limited. At 99 percent it moves by up to \timeMoon{} minutes at the Moon and \timeVenus{} minutes at Venus. ESA's along-track spreads of 49 km and 41 km correspond to less than a minute, so my flights do not meet them.
 
 \begin{center}\includegraphics[width=0.95\textwidth]{corrections}\\ \small First clean-up burn after each flyby.\end{center}
 \begin{center}\includegraphics[width=0.78\textwidth]{filter}\\ \small The true error of the estimate stays below three sigma of the filter.\end{center}
@@ -159,25 +178,41 @@ Limits of this proof: it holds for the patched-conic model, the ballistic part f
 
 \section{Comparison with the flown trajectory}
 
+\textbf{Designs.} Values are design minus flown.
+
 \begin{center}
 \small
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
- & \multicolumn{3}{c}{FIXED} & \multicolumn{3}{c}{FREE}\\
-Flyby & time (h) & altitude (km) & B-plane (km) & time (h) & altitude (km) & B-plane (km)\\
+ & \multicolumn{4}{c}{FIXED} & \multicolumn{4}{c}{FREE}\\
+Flyby & time & altitude & $v_\infty$ & B-plane & time & altitude & $v_\infty$ & B-plane\\
+ & (h) & (km) & (m/s) & (km) & (h) & (km) & (m/s) & (km)\\
 \midrule
-Moon & $-0.37$ & $-2.5$ & 12.5 & $-9.11$ & $-452.5$ & 1216.9\\
-Earth 2024 & $-0.53$ & $-926.7$ & 1579.0 & $-9.27$ & $-2491.2$ & 3938.2\\
-Venus & $+5.22$ & $+17.2$ & 89.0 & $+2.17$ & $+13.8$ & 54.5\\
-Earth 2026 & $+21.81$ & $-11.9$ & 53.0 & $+12.46$ & $-11.4$ & 28.1\\
-Earth 2029 & $+29.46$ & $+99.2$ & 191.7 & $+17.52$ & $+70.1$ & 119.3\\
+\designRows
 \bottomrule
 \end{tabular}
 \end{center}
 
-Values are design minus flown. The lunar altitude of FIXED was given. The median distance between design and flown path is 0.016 AU for both designs. The largest is 0.12 AU for FIXED, just before arrival, and 0.21 AU for FREE, during the first year, because FREE launches four months later.
+The lunar altitude of FIXED was given. The median distance between design and flown path is \auFixedMedian{} AU for FIXED and \auFreeMedian{} AU for FREE. The largest is \auFixedLargest{} AU for FIXED, just before arrival, and \auFreeLargest{} AU for FREE, during the first year, because FREE launches four months later.
 
-\begin{center}\includegraphics[width=0.78\textwidth]{validation}\end{center}
+\textbf{Simulink flights.} The closed-loop flight uses the FIXED plan. Its values are flight minus flown. The last columns give the middle 98 percent of the \mcRuns{} random flights.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{one flight, all errors} & \multicolumn{2}{c}{\mcRuns{} flights}\\
+Flyby & time & altitude & $v_\infty$ & B-plane & time & altitude\\
+ & (h) & (km) & (m/s) & (km) & (h) & (km)\\
+\midrule
+\flightRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+This flight uses \closedTotal{} m/s in total, against 197.5 and 10.5 m/s for the flown burns and a published plan of about 200 m/s. It reaches Jupiter on \closedArrival{}. Its median distance from the flown path is \auClosedMedian{} AU (\kmClosedMedian{} million km) and the largest is \auClosedLargest{} AU (\kmClosedLargest{} million km). The guidance steers to the FIXED plan, so the Simulink flight has the same differences from ESA as the plan. Navigation errors add little.
+
+\begin{center}\includegraphics[width=0.85\textwidth]{validation}\end{center}
 
 \textbf{Why the designs differ.} The objective here prices arrival speed with one capture orbit. ESA optimised the arrival together with the tour of the moons. This is the likely reason why the arrival differs by three to four weeks and the last flybys by about a day. I did not test it by adding the tour. The altitude at Earth in 2024 differs together with the lunar passage time. I did not isolate its cause.
 
@@ -188,8 +223,9 @@ Values are design minus flown. The lunar altitude of FIXED was given. The median
 \section{Limits and open points}
 
 \begin{itemize}
+\item The time of closest approach is not limited in the guidance. Its spread is far larger than in ESA's analysis.
 \item The tracking model ignores light time, media and station errors. Truth and filter share the same dynamics apart from solar pressure and wheel noise.
-\item The launch injection error and the width of the declination window are assumptions.
+\item The launch injection error, the width of the declination window, the smallest correction of 5 mm/s and the share of the published spread that the guidance may use are assumptions.
 \item The solar-pressure model uses a constant area. The published array tilt would improve it.
 \item The arrival is priced with a fixed capture orbit. The Ganymede flyby before insertion and the tour are not modelled.
 \item Two source papers were not available: AAS 23-204 and IAC-14-C1.9.12.

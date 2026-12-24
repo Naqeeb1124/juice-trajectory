@@ -55,7 +55,38 @@ Exact targets fix the place and time of arrival but leave an error in $\mathbf v
 D=\frac{\partial\Delta\mathbf v_2}{\partial\Delta\mathbf v_1}=-M_{2,v}^{-1}M_2\Phi_2\begin{bmatrix}0\\I\end{bmatrix},\qquad
 \begin{bmatrix}I\\D\end{bmatrix}\delta=-\begin{bmatrix}\Delta\mathbf v_1\\\Delta\mathbf v_2\end{bmatrix}\ \text{(least squares)} .
 \end{equation}
-A step is kept only if $|\Delta\mathbf v_1|+|\Delta\mathbf v_2|$ falls, the flyby stays above 300 km and the Earth perigee after the Moon stays above 4000 km. The iteration starts from the cheaper of two candidates: the exact-target burn and no burn. This is a local least-squares step inside the guidance law. The mission optimiser is not in the model.
+This least-squares step alone moves the aim point as far as it likes. ESA's navigation analysis gives a 99 percent radial spread for each flyby \cite{B24}. I turn these values into limits. Let $r_p$ be the predicted periapsis radius at the next flyby and $r_p^*$ the planned one. The step must keep
+\begin{equation}
+|r_p-r_p^*|\le L,\qquad L=\kappa\times\text{(published radial spread)} .
+\end{equation}
+The rest of the published spread is left for navigation errors. I use $\kappa=0.2$ at the Moon and $\kappa=0.4$ elsewhere. These shares are my choice. With $\kappa=0.4$ at the Moon the spread was 8.4 km against the limit of 8.1 km. I then tested $\kappa=0.2$ and $\kappa=0$ on 96 other random flights that end after the first two flybys. The spreads at the Moon were 5.7 km and 4.8 km. The second value is the part that comes from navigation alone. The final flights use other random numbers than this test. At the Moon the Earth perigee one day later gives a second condition of the same form.
+
+The slope of $r_p$ follows from $r_p=h^2/[\mu(1+e)]$ with $\mu\mathbf e=(v^2-\mu/r)\mathbf r-(\mathbf r\cdot\mathbf v)\mathbf v$. Let $\hat{\mathbf p}=\mathbf e/e$. Since $h^2=r^2v^2-(\mathbf r\cdot\mathbf v)^2$,
+\begin{align}
+\frac{\partial h^2}{\partial\mathbf r}&=2(v^2\mathbf r-(\mathbf r\cdot\mathbf v)\mathbf v)=2\,\mathbf v\times\mathbf h,&
+\frac{\partial h^2}{\partial\mathbf v}&=2(r^2\mathbf v-(\mathbf r\cdot\mathbf v)\mathbf r)=2\,\mathbf h\times\mathbf r .
+\end{align}
+From $\partial e/\partial\mathbf x=\hat{\mathbf p}\cdot\partial\mathbf e/\partial\mathbf x$ and $\partial(1/r)/\partial\mathbf r=-\mathbf r/r^3$,
+\begin{align}
+\frac{\partial e}{\partial\mathbf r}&=\frac{v^2\hat{\mathbf p}-(\hat{\mathbf p}\cdot\mathbf v)\mathbf v}{\mu}-\frac{\hat{\mathbf p}}{r}+\frac{(\hat{\mathbf p}\cdot\mathbf r)\mathbf r}{r^3},&
+\frac{\partial e}{\partial\mathbf v}&=\frac{2(\hat{\mathbf p}\cdot\mathbf r)\mathbf v-(\mathbf r\cdot\mathbf v)\hat{\mathbf p}-(\hat{\mathbf p}\cdot\mathbf v)\mathbf r}{\mu} .
+\end{align}
+The quotient rule gives
+\begin{equation}
+\frac{\partial r_p}{\partial\mathbf x}=\frac{1}{\mu(1+e)}\frac{\partial h^2}{\partial\mathbf x}-\frac{r_p}{1+e}\frac{\partial e}{\partial\mathbf x},\qquad
+\mathbf g^T=\frac{\partial r_p}{\partial\mathbf y}\,\Phi\begin{bmatrix}0\\I\end{bmatrix}.
+\end{equation}
+Let $A$ be the matrix $[I;D]$ and $\mathbf b$ the stacked burns. The step solves
+\begin{equation}
+\min_{\delta}\tfrac12|A\delta+\mathbf b|^2\quad\text{subject to}\quad -L_i-s_i\le\mathbf g_i^T\delta\le L_i-s_i,\quad s_i=r_{p,i}-r_{p,i}^*,\quad i=1,2 .
+\end{equation}
+Each condition is either free, at its lower bound or at its upper bound. This gives at most nine cases. For a case with active rows $G_a\delta=\mathbf c_a$, setting the gradient of $\tfrac12|A\delta+\mathbf b|^2+\boldsymbol\nu^T(G_a\delta-\mathbf c_a)$ to zero gives
+\begin{equation}
+\begin{bmatrix}A^TA&G_a^T\\G_a&0\end{bmatrix}\begin{bmatrix}\delta\\\boldsymbol\nu\end{bmatrix}=\begin{bmatrix}-A^T\mathbf b\\\mathbf c_a\end{bmatrix}.
+\end{equation}
+The problem is convex, so its solution is the best of the cases that satisfy all bounds. A test compares this with \texttt{quadprog}.
+
+A step is kept only if $|\Delta\mathbf v_1|+|\Delta\mathbf v_2|$ plus 50 m/s for each kilometre outside the limits falls, the flyby stays above 300 km and the Earth perigee after the Moon stays above 4000 km. The iteration starts from the cheaper of two candidates: the exact-target burn and no burn. The mission optimiser is not in the model.
 
 \section{Certified global bound}
 
