@@ -15,6 +15,7 @@ The full derivations, results and limits are in [docs/report.pdf](docs/report.pd
 | Launch | 21 Aug 2023 | 14 Apr 2023 (given) | 14 Apr 2023 |
 | Main burns | 103 and 63 m/s | 218 m/s on 18 Nov 2023 | 197 and 10.5 m/s in Nov 2023 |
 | Moon | 19 Aug 2024 12:08 | 19 Aug 2024 20:53 | 19 Aug 2024 21:15 |
+| Earth | 20 Aug 2024, 4341 km | 20 Aug 2024, 5905 km | 20 Aug 2024, 6832 km |
 | Venus | 31 Aug 2025, 5102 km | 31 Aug 2025, 5106 km | 31 Aug 2025, 5088 km |
 | Earth | 29 Sep 2026, 8628 km | 29 Sep 2026, 8627 km | 28 Sep 2026, 8639 km |
 | Earth | 18 Jan 2029, 4703 km | 19 Jan 2029, 4732 km | 17 Jan 2029, 4633 km |
@@ -26,6 +27,7 @@ The full derivations, results and limits are in [docs/report.pdf](docs/report.pd
 - Without corrections, a launch error of 1 m/s per axis misses the Moon by 287,000 km and Jupiter by 630 million km.
 - An interval search proves that no route in a stated box of dates improves on the best patched-conic solution by more than 0.13 m/s.
 
+- The largest altitude difference is at the Earth in August 2024, one day after the Moon: FIXED passes 927 km lower than JUICE did. The cause is not isolated.
 - The FIXED design reaches Jupiter four weeks after JUICE. ESA chose 21 July 2031 for the tour of the moons, which is not in my objective. With that arrival date the design costs 7 m/s more, and every flyby falls within 1.3 hours of the flown one.
 
 A replay of one flight is in [results/juice_flight_replay.mp4](results/juice_flight_replay.mp4). `fly_live` flies the model with a live 3D view.
